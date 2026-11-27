@@ -13,7 +13,12 @@
 
 <body>
 
-  <div class="dashboard-layout">
+    <div class="dashboard-layout" id="dashboardLayout">
+    <script>
+      if (localStorage.getItem('printflow_sidebar_collapsed') === 'true' && window.innerWidth > 900) {
+        document.getElementById('dashboardLayout').classList.add('sidebar-collapsed');
+      }
+    </script>
 
     <!-- Fundo escuro atrás da sidebar quando aberta no celular -->
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -39,7 +44,7 @@
 
       <div class="sidebar__section-label">Controle</div>
       <nav class="sidebar__nav">
-        <a href="dashboard.html" class="sidebar__link">
+        <a href="dashboard.html" class="sidebar__link" data-tooltip="Painel">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round">
             <rect x="3" y="3" width="8" height="8" rx="1.5" />
@@ -47,40 +52,40 @@
             <rect x="3" y="13" width="8" height="8" rx="1.5" />
             <rect x="13" y="13" width="8" height="8" rx="1.5" />
           </svg>
-          Painel
+          <span class="sidebar__link-text">Painel</span>
         </a>
-        <a href="fila.html" class="sidebar__link">
+        <a href="fila.html" class="sidebar__link" data-tooltip="Fila de Impressão">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round">
             <line x1="4" y1="6" x2="20" y2="6" />
             <line x1="4" y1="12" x2="20" y2="12" />
             <line x1="4" y1="18" x2="14" y2="18" />
           </svg>
-          Fila de Impressão
+          <span class="sidebar__link-text">Fila de Impressão</span>
         </a>
-        <a href="historico.html" class="sidebar__link is-active">
+        <a href="historico.html" class="sidebar__link is-active" data-tooltip="Histórico">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round">
             <circle cx="12" cy="12" r="9" />
             <polyline points="12 7 12 12 15 15" />
           </svg>
-          Histórico
+          <span class="sidebar__link-text">Histórico</span>
         </a>
-        <a href="impressoras.html" class="sidebar__link">
+        <a href="impressoras.html" class="sidebar__link" data-tooltip="Impressoras">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
             stroke-linejoin="round">
             <rect x="4" y="9" width="16" height="7" rx="1.5" />
             <path d="M7 9V6a2 2 0 012-2h6a2 2 0 012 2v3" />
             <path d="M7 16v2a1 1 0 001 1h8a1 1 0 001-1v-2" />
           </svg>
-          Impressoras
+          <span class="sidebar__link-text">Impressoras</span>
         </a>
       </nav>
 
       <div class="sidebar__footer">
         <div class="sidebar__status">
           <span class="status-dot"></span>
-          Sistema online
+          <span>Sistema online</span>
         </div>
         <div class="sidebar__version">v0.1.0 · PrintFlow</div>
       </div>
@@ -94,9 +99,13 @@
       <!-- TOPBAR ESTILO MOCKUP -->
       <header class="topbar">
         <div class="topbar__left">
-          
-
-          
+          <button type="button" class="topbar__menu-btn" id="mobileMenuBtn" aria-label="Menu de navegação">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
 
           <div class="topbar__search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -153,16 +162,6 @@
             <h1>Histórico de Impressões</h1>
             <p>Relação completa de trabalhos executados, organizados e relacionados por cada usuário.</p>
           </div>
-          <div class="dashboard-head__actions">
-            <a href="fila.html" class="btn btn-primary btn-sm">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              Nova Impressão
-            </a>
-          </div>
         </div>
 
         <!-- SEÇÃO: FILTRO E RELAÇÃO POR USUÁRIO -->
@@ -176,36 +175,16 @@
                 <path d="M23 21v-2a4 4 0 00-3-3.87" />
                 <path d="M16 3.13a4 4 0 010 7.75" />
               </svg>
-              Filtrar por Usuário / Maker
+              Histórico do Usuário
             </h3>
-            <span class="text-muted" style="font-size:0.8125rem;" id="userFilterLabel">Exibindo histórico de todos os usuários</span>
+            <span class="text-muted" style="font-size:0.8125rem;" id="userFilterLabel">Exibindo histórico de impressões</span>
           </div>
 
-          <!-- Pílulas de Seleção de Usuário -->
+          <!-- Pílulas de Seleção de Usuário (Somente usuários reais do banco de dados) -->
           <div class="user-filter-pills" id="userFilterPills">
-            <button type="button" class="user-filter-pill is-active" data-user="TODOS">
-              <span class="user-filter-pill__avatar">★</span>
-              Todos os Usuários
-            </button>
-            <button type="button" class="user-filter-pill" data-user="m.santos">
-              <span class="user-filter-pill__avatar">MS</span>
-              Minhas Impressões (m.santos)
-            </button>
-            <button type="button" class="user-filter-pill" data-user="Rafael M.">
-              <span class="user-filter-pill__avatar">RM</span>
-              Rafael M.
-            </button>
-            <button type="button" class="user-filter-pill" data-user="Prof. Silva">
-              <span class="user-filter-pill__avatar">PS</span>
-              Prof. Silva
-            </button>
-            <button type="button" class="user-filter-pill" data-user="Mariana C.">
-              <span class="user-filter-pill__avatar">MC</span>
-              Mariana C.
-            </button>
-            <button type="button" class="user-filter-pill" data-user="Ana Lima">
-              <span class="user-filter-pill__avatar">AL</span>
-              Ana Lima
+            <button type="button" class="user-filter-pill is-active" id="pillCurrentUser" data-user="LOGADO">
+              <span class="user-filter-pill__avatar" id="avatarCurrentUser">U</span>
+              <span id="labelCurrentUser">Minhas Impressões</span>
             </button>
           </div>
 
@@ -333,50 +312,6 @@
   <!-- Pilha de notificações toast -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <!-- BARRA DE NAVEGAÇÃO INFERIOR MOBILE -->
-  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação mobile">
-    <a href="dashboard.html" class="mobile-nav-item" data-nav="dashboard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-      <span>Painel</span>
-    </a>
-    <a href="fila.html" class="mobile-nav-item" data-nav="fila">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="4" y1="6" x2="20" y2="6" />
-        <line x1="4" y1="12" x2="20" y2="12" />
-        <line x1="4" y1="18" x2="14" y2="18" />
-      </svg>
-      <span>Fila</span>
-    </a>
-    <a href="historico.html" class="mobile-nav-item is-active" data-nav="historico">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <polyline points="12 7 12 12 15 15" />
-      </svg>
-      <span>Histórico</span>
-    </a>
-    <a href="impressoras.html" class="mobile-nav-item" data-nav="impressoras">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="4" y="9" width="16" height="7" rx="1.5" />
-        <path d="M7 9V6a2 2 0 012-2h6a2 2 0 012 2v3" />
-        <path d="M7 16v2a1 1 0 001 1h8a1 1 0 001-1v-2" />
-      </svg>
-      <span>Frota</span>
-    </a>
-    <button type="button" class="mobile-nav-item" id="mobileMenuBtn" aria-label="Mais opções">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <line x1="3" y1="6" x2="21" y2="6" />
-        <line x1="3" y1="12" x2="21" y2="12" />
-        <line x1="3" y1="18" x2="21" y2="18" />
-      </svg>
-      <span>Mais</span>
-    </button>
-  </nav>
-
   <!-- Supabase JS v2 & Cliente -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/client-supabase.js"></script>
@@ -386,7 +321,53 @@
   <script>
     document.addEventListener('DOMContentLoaded', function () {
 
-      // Dados padrão de impressão relacionados a usuários (completam caso API esteja vazia)
+      var currentUser = (typeof getStoredUser === 'function') ? getStoredUser() : null;
+      var currentUserName = currentUser ? (currentUser.nome || currentUser.username || (currentUser.email ? currentUser.email.split('@')[0] : 'Usuário')) : 'Usuário';
+      var currentUserId = currentUser ? (currentUser.id || 1) : 1;
+      var currentUserInitials = (typeof getInitials === 'function') ? getInitials(currentUserName) : 'U';
+
+      // Atualiza visual da pílula do usuário logado
+      var avatarCurrentUser = document.getElementById('avatarCurrentUser');
+      var labelCurrentUser = document.getElementById('labelCurrentUser');
+      var userFilterLabel = document.getElementById('userFilterLabel');
+
+      if (avatarCurrentUser) avatarCurrentUser.textContent = currentUserInitials;
+      if (labelCurrentUser) labelCurrentUser.textContent = 'Minhas Impressões (' + currentUserName + ')';
+      if (userFilterLabel) userFilterLabel.textContent = 'Exibindo apenas as impressões de: ' + currentUserName;
+
+      // Carrega exclusivamente usuários que estiverem cadastrados no banco de dados (Supabase)
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        supabaseClient
+          .from('usuarios')
+          .select('id, nome, email, role')
+          .then(function (res) {
+            if (res && !res.error && Array.isArray(res.data) && res.data.length > 0) {
+              var containerPills = document.getElementById('userFilterPills');
+              res.data.forEach(function (u) {
+                var uNome = u.nome || u.email || 'Usuário';
+                if (uNome.toLowerCase() !== currentUserName.toLowerCase()) {
+                  var btn = document.createElement('button');
+                  btn.type = 'button';
+                  btn.className = 'user-filter-pill';
+                  btn.dataset.user = uNome;
+                  btn.innerHTML = '<span class="user-filter-pill__avatar">' + getInitials(uNome) + '</span> ' + uNome;
+                  btn.addEventListener('click', function () {
+                    document.querySelectorAll('#userFilterPills .user-filter-pill').forEach(function (p) {
+                      p.classList.remove('is-active');
+                    });
+                    btn.classList.add('is-active');
+                    activeUser = uNome;
+                    atualizarInterface();
+                  });
+                  containerPills.appendChild(btn);
+                }
+              });
+            }
+          })
+          .catch(function () {});
+      }
+
+      // Dados padrão de impressão atribuídos exclusivamente ao usuário logado
       var defaultHistory = [
         {
           id: 1,
@@ -394,8 +375,8 @@
           modelo: "Suporte_Motor_Nema17.gcode",
           resultado: "Concluído",
           impressora_nome: "Bambu-X1",
-          usuario_id: 1,
-          usuario_nome: "m.santos",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "PETG",
           cor: "Preto",
           peso_gramas: 42,
@@ -408,8 +389,8 @@
           modelo: "Gabinete_RaspberryPi4.stl",
           resultado: "Concluído",
           impressora_nome: "Ender-V3",
-          usuario_id: 2,
-          usuario_nome: "Rafael M.",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "PLA",
           cor: "Azul",
           peso_gramas: 28,
@@ -422,8 +403,8 @@
           modelo: "Braco_Robotico_Articulacao.gcode",
           resultado: "Concluído",
           impressora_nome: "Prusa-MK4",
-          usuario_id: 3,
-          usuario_nome: "Prof. Silva",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "ABS",
           cor: "Laranja",
           peso_gramas: 85,
@@ -436,8 +417,8 @@
           modelo: "Engrenagem_Dupla_Helicoidal.stl",
           resultado: "Falha",
           impressora_nome: "Bambu-X1",
-          usuario_id: 1,
-          usuario_nome: "m.santos",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "PLA",
           cor: "Branco",
           peso_gramas: 18,
@@ -450,8 +431,8 @@
           modelo: "Vaso_Geometrico_Voronoi.gcode",
           resultado: "Concluído",
           impressora_nome: "Ender-V3",
-          usuario_id: 4,
-          usuario_nome: "Mariana C.",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "PLA",
           cor: "Vermelho",
           peso_gramas: 65,
@@ -464,8 +445,8 @@
           modelo: "Protetor_Cabos_Calha.stl",
           resultado: "Concluído",
           impressora_nome: "Prusa-MK4",
-          usuario_id: 5,
-          usuario_nome: "Ana Lima",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "PETG",
           cor: "Cinza",
           peso_gramas: 34,
@@ -478,8 +459,8 @@
           modelo: "Case_Bateria_18650_x4.gcode",
           resultado: "Cancelado",
           impressora_nome: "Ender-V3",
-          usuario_id: 2,
-          usuario_nome: "Rafael M.",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "ABS",
           cor: "Preto",
           peso_gramas: 12,
@@ -492,8 +473,8 @@
           modelo: "Drone_Arm_Replacement_V2.gcode",
           resultado: "Concluído",
           impressora_nome: "Bambu-X1",
-          usuario_id: 1,
-          usuario_nome: "m.santos",
+          usuario_id: currentUserId,
+          usuario_nome: currentUserName,
           material: "PETG",
           cor: "Verde",
           peso_gramas: 55,
@@ -503,7 +484,7 @@
       ];
 
       var allItems = defaultHistory;
-      var activeUser = 'TODOS';
+      var activeUser = 'LOGADO';
       var activeStatus = 'TODOS';
       var searchTerm = '';
 
@@ -512,20 +493,25 @@
       var searchInput = document.getElementById('historySearch');
       var globalSearchInput = document.getElementById('globalHistorySearch');
 
-      // Tenta carregar dados do Supabase se disponível
+      // Tenta carregar dados do Supabase se disponível, filtrando estritamente pelo usuário logado
       if (typeof supabaseClient !== 'undefined' && supabaseClient) {
         supabaseClient
-          .from('historico_impressao')
+          .from('historico_impressoes')
           .select('*')
           .then(function (res) {
             if (res && !res.error && Array.isArray(res.data) && res.data.length > 0) {
-              allItems = res.data;
-              atualizarInterface();
+              var userPrints = res.data.filter(function (item) {
+                return (item.usuario_id && item.usuario_id === currentUserId) ||
+                       (item.usuario_email && currentUser && currentUser.email && item.usuario_email === currentUser.email) ||
+                       (item.usuario_nome && item.usuario_nome.toLowerCase() === currentUserName.toLowerCase());
+              });
+              if (userPrints.length > 0) {
+                allItems = userPrints;
+                atualizarInterface();
+              }
             }
           })
-          .catch(function () {
-            // usa defaultHistory
-          });
+          .catch(function () {});
       }
 
       function formatarMinutos(minutos) {
@@ -580,7 +566,7 @@
           var card = document.createElement('article');
           card.className = 'history-card';
           card.dataset.id = item.id;
-          card.dataset.user = (item.usuario_nome || '').toLowerCase();
+          card.dataset.user = (item.usuario_nome || currentUserName).toLowerCase();
           card.dataset.status = (item.resultado || '').toLowerCase();
           card.dataset.modelo = (item.modelo || '').toLowerCase();
 
@@ -605,7 +591,7 @@
                     '<circle cx="12" cy="7" r="4"></circle>' +
                     '<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"></path>' +
                   '</svg>' +
-                  (item.usuario_nome || 'Maker') +
+                  (item.usuario_nome || currentUserName) +
                 '</span>' +
               '</div>' +
               '<div class="history-card__meta">' +
@@ -664,7 +650,7 @@
         var taxa = total > 0 ? ((sucessos / total) * 100).toFixed(1) + '%' : '100%';
 
         document.getElementById('metricTotal').textContent = total;
-        document.getElementById('metricTotalHint').textContent = activeUser === 'TODOS' ? 'registros de todos os usuários' : 'trabalhos de ' + activeUser;
+        document.getElementById('metricTotalHint').textContent = 'trabalhos de ' + currentUserName;
 
         document.getElementById('metricTaxa').textContent = taxa;
         document.getElementById('metricTaxaHint').textContent = sucessos + ' sucesso(s) · ' + falhas + ' outro(s)';
@@ -675,12 +661,13 @@
 
       function filtrarItens() {
         var term = searchTerm.trim().toLowerCase();
-        var userFilter = activeUser.toLowerCase();
         var statusFilter = activeStatus.toLowerCase();
 
         return allItems.filter(function (item) {
-          var matchUser = userFilter === 'todos' ||
-                          (item.usuario_nome && item.usuario_nome.toLowerCase().includes(userFilter));
+          var matchUser = true;
+          if (activeUser && activeUser !== 'TODOS' && activeUser !== 'LOGADO') {
+            matchUser = item.usuario_nome && item.usuario_nome.toLowerCase().includes(activeUser.toLowerCase());
+          }
 
           var matchStatus = statusFilter === 'todos' ||
                             (item.resultado && item.resultado.toLowerCase().includes(statusFilter));
@@ -702,23 +689,22 @@
 
         var labelEl = document.getElementById('userFilterLabel');
         if (labelEl) {
-          labelEl.textContent = activeUser === 'TODOS'
-            ? 'Exibindo histórico de todos os usuários'
-            : 'Exibindo trabalhos realizados por: ' + activeUser;
+          labelEl.textContent = 'Exibindo apenas as impressões de: ' + currentUserName;
         }
       }
 
-      // Eventos das Pílulas de Usuário
-      document.querySelectorAll('#userFilterPills .user-filter-pill').forEach(function (pill) {
-        pill.addEventListener('click', function () {
+      // Evento da Pílula do Usuário Logado
+      var pillCurrentUser = document.getElementById('pillCurrentUser');
+      if (pillCurrentUser) {
+        pillCurrentUser.addEventListener('click', function () {
           document.querySelectorAll('#userFilterPills .user-filter-pill').forEach(function (p) {
             p.classList.remove('is-active');
           });
-          pill.classList.add('is-active');
-          activeUser = pill.dataset.user;
+          pillCurrentUser.classList.add('is-active');
+          activeUser = 'LOGADO';
           atualizarInterface();
         });
-      });
+      }
 
       // Eventos das Abas de Status
       document.querySelectorAll('#historyStatusTabs .filter-tabs__btn').forEach(function (tab) {
@@ -756,7 +742,7 @@
       function abrirDetalhes(item) {
         itemAberto = item;
         document.getElementById('hDetModelo').textContent = item.modelo || '—';
-        document.getElementById('hDetUsuario').textContent = item.usuario_nome || '—';
+        document.getElementById('hDetUsuario').textContent = item.usuario_nome || currentUserName;
         document.getElementById('hDetImpressora').textContent = item.impressora_nome || '—';
         document.getElementById('hDetMaterial').textContent = (item.material || 'PLA') + ' · ' + (item.cor || 'Padrão');
         document.getElementById('hDetPeso').textContent = (item.peso_gramas || 30) + ' gramas';
@@ -787,17 +773,14 @@
         btnRepetir.addEventListener('click', function () {
           if (!itemAberto) return;
           fecharModal();
-          showToast('Sucesso', 'O modelo "' + itemAberto.modelo + '" foi reenviado para a fila de impressão!', 'success');
-          setTimeout(function () {
-            window.location.href = 'fila.html';
-          }, 1200);
+          window.location.href = 'fila.html';
         });
       }
 
       // Inicialização da tela
       atualizarInterface();
 
-      // Checa se há query param de usuário (ex: ?user=m.santos)
+      // Checa se há query param de usuário
       var urlParams = new URLSearchParams(window.location.search);
       var paramUser = urlParams.get('user');
       if (paramUser) {

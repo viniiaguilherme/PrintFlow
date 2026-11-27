@@ -322,7 +322,7 @@ function carregarEstatisticasUsuarioLogado(user) {
   // Se Supabase estiver conectado, sincroniza em tempo real com histórico do usuário
   if (typeof supabaseClient !== 'undefined' && supabaseClient && currentUser) {
     supabaseClient
-      .from('historico_impressao')
+      .from('historico_impressoes')
       .select('*')
       .then(function (res) {
         if (res && Array.isArray(res.data) && res.data.length > 0) {
@@ -367,41 +367,11 @@ function getInitials(name) {
 
 /* =========================================================================
    TOASTS (notificações rápidas no canto da tela)
+   Desativado conforme solicitação: nenhuma mensagem após realizar ações.
    ========================================================================= */
 function showToast(title, message, type) {
-  var toastStack = document.getElementById('toastStack');
-  if (!toastStack) return;
-
-  var isError = type === 'error';
-  var iconMarkup = isError
-    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>';
-
-  var toast = document.createElement('div');
-  toast.className = 'toast';
-  toast.innerHTML =
-    '<span class="toast__icon' + (isError ? ' toast__icon--danger' : '') + '">' + iconMarkup + '</span>' +
-    '<div>' +
-    '<div class="toast__title">' + title + '</div>' +
-    '<div class="toast__msg">' + message + '</div>' +
-    '</div>' +
-    '<button class="toast__close" type="button" aria-label="Fechar">' +
-    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>' +
-    '</button>';
-
-  toastStack.appendChild(toast);
-
-  requestAnimationFrame(function () {
-    toast.classList.add('is-visible');
-  });
-
-  function removeToast() {
-    toast.classList.remove('is-visible');
-    setTimeout(function () { toast.remove(); }, 250);
-  }
-
-  toast.querySelector('.toast__close').addEventListener('click', removeToast);
-  setTimeout(removeToast, 4500);
+  // Nenhuma mensagem ou toast é exibido na tela após ações
+  return;
 }
 
 
@@ -805,7 +775,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!dashboardLayout) return;
     var isCollapsed = dashboardLayout.classList.toggle('sidebar-collapsed');
     localStorage.setItem('printflow_sidebar_collapsed', isCollapsed ? 'true' : 'false');
-    showToast('Menu', isCollapsed ? 'Sidebar recolhida.' : 'Sidebar expandida.');
   }
 
   function toggleSidebar(event) {
@@ -824,19 +793,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // O botão que tem a logo e está escrito PrintFlow abre e fecha a sidebar
+  // O botão que tem a logo e está escrito PrintFlow na sidebar abre e fecha a sidebar
   var brandToggleSelectors = [
     '#sidebarBrandToggle',
-    '.sidebar__brand',
-    '#topbarBrandToggle',
-    '.topbar .brand',
-    '.topbar .brand--pill'
+    '.sidebar__brand'
   ];
   document.querySelectorAll(brandToggleSelectors.join(',')).forEach(function (btn) {
     btn.addEventListener('click', toggleSidebar);
   });
 
-  if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', toggleSidebar);
+  // Botão Menu na topbar (estilo ícone de perfil no lado esquerdo) e mobileMenuBtn
+  document.querySelectorAll('#mobileMenuBtn, .topbar__menu-btn').forEach(function (btn) {
+    btn.addEventListener('click', toggleSidebar);
+  });
   if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
 
   document.querySelectorAll('.sidebar__link').forEach(function (link) {
@@ -1014,8 +983,8 @@ document.addEventListener('DOMContentLoaded', function () {
         row.dataset.status = 'pausado';
         var badge = row.querySelector('.badge:not(.badge-user-highlight)');
         if (badge) {
-          badge.className = 'badge badge-neutral';
-          badge.textContent = 'Pausado';
+          badge.className = 'badge badge-paused';
+          badge.innerHTML = '<span class="status-dot status-dot--paused" style="width:6px; height:6px;"></span> Pausado';
         }
         btn.outerHTML =
           '<button type="button" class="btn-icon btn-icon--sm btn-job-resume" aria-label="Retomar">' +

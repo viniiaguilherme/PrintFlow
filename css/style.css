@@ -822,17 +822,17 @@ p {
 }
 
 /* =========================================================================
-   14. COMPONENTE: TOAST
+   14. COMPONENTE: TOAST (DESATIVADO CONFORME SOLICITAÇÃO DO USUÁRIO)
    ========================================================================= */
 .toast-stack {
   position: fixed;
   bottom: var(--space-5);
   right: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  z-index: 2000;
-  max-width: 360px;
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+  z-index: -1 !important;
 }
 
 .toast {
@@ -1395,9 +1395,10 @@ p {
   gap: var(--space-4);
   position: sticky;
   top: 0;
-  background: rgba(10, 11, 13, .65);
-  backdrop-filter: blur(10px);
-  z-index: 30;
+  background: rgba(10, 11, 13, .98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 100;
 }
 
 .topbar__left {
@@ -1409,10 +1410,42 @@ p {
 }
 
 .topbar__menu-btn {
-  display: inline-flex;
+  display: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-accent-bright), var(--color-accent));
+  color: #052015;
+  border: none;
+  cursor: pointer;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.28);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  padding: 0;
+}
+
+.topbar__menu-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.45);
+}
+
+.topbar__menu-btn:active {
+  transform: scale(0.95);
+}
+
+.topbar__menu-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke: #052015;
+  stroke-width: 2.2;
+}
+
+@media (max-width: 900px) {
+  .topbar__menu-btn {
+    display: inline-flex !important;
+  }
 }
 
 .topbar__search {
@@ -1551,24 +1584,13 @@ p {
    26. COMPONENTE: BARRA DE NAVEGAÇÃO INFERIOR MOBILE & RESPONSIVIDADE
    ========================================================================= */
 
-/* --- Barra de Navegação Inferior (Mobile Bottom Nav) --- */
+/* --- Barra de Navegação Inferior (Desativada conforme solicitação do usuário) --- */
 .mobile-bottom-nav {
-  display: none;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: calc(var(--bottom-nav-height) + var(--safe-area-bottom));
-  padding-bottom: var(--safe-area-bottom);
-  background: rgba(16, 19, 23, .92);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border-top: 1px solid var(--color-border);
-  z-index: 990;
-  align-items: center;
-  justify-content: space-around;
-  padding-inline: var(--space-2);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, .45);
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  height: 0 !important;
+  opacity: 0 !important;
 }
 
 .mobile-nav-item {
@@ -1647,12 +1669,12 @@ p {
 
 @media (max-width: 900px) {
   .mobile-bottom-nav {
-    display: flex;
+    display: none !important;
   }
 
   .dashboard-content,
   .spaces-main {
-    padding-bottom: calc(var(--bottom-nav-height) + var(--space-6) + var(--safe-area-bottom));
+    padding-bottom: var(--space-6);
   }
 
   .features__grid {
@@ -3001,9 +3023,11 @@ p {
 }
 
 .dashboard-layout.sidebar-collapsed .sidebar__brand span:not(.brand__mark),
+.dashboard-layout.sidebar-collapsed .sidebar__brand-name,
 .dashboard-layout.sidebar-collapsed .sidebar__section-label,
 .dashboard-layout.sidebar-collapsed .sidebar__version,
-.dashboard-layout.sidebar-collapsed .sidebar__status span:not(.status-dot),
+.dashboard-layout.sidebar-collapsed .sidebar__status,
+.dashboard-layout.sidebar-collapsed .sidebar__footer,
 .dashboard-layout.sidebar-collapsed #sidebarActiveSpace,
 .dashboard-layout.sidebar-collapsed .sidebar__link-text {
   display: none !important;
@@ -3017,10 +3041,31 @@ p {
   border-radius: var(--radius-md);
   margin-inline: auto;
   position: relative;
+  font-size: 0 !important;
 }
 
 .dashboard-layout.sidebar-collapsed .sidebar__link svg {
-  margin: 0;
+  margin: 0 !important;
+}
+
+.dashboard-layout.sidebar-collapsed .sidebar__link:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: calc(100% + 14px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #111317;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-family: var(--font-body, 'Inter', sans-serif);
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+  z-index: 1000;
 }
 
 .sidebar__collapse-btn {
@@ -3037,42 +3082,45 @@ p {
 }
 
 /* =========================================================================
-   31. CORES DE STATUS ESPECÍFICAS (IMPRIMINDO = VERDE, ACABOU = ROXO)
+   31. CORES DE STATUS ESPECÍFICAS
+   - IMPRIMINDO = LARANJA
+   - ERRO = VERMELHO
+   - PAUSADO = AMARELO
+   - CONCLUÍDO = VERDE
    ========================================================================= */
 
-/* 1. IMPRIMINDO (Em andamento) -> Verde Neon Esmeralda */
-.badge-printing,
-.badge-success {
-  background: rgba(16, 185, 129, 0.16) !important;
-  color: #34d399 !important;
-  border: 1px solid rgba(16, 185, 129, 0.4) !important;
+/* 1. IMPRIMINDO (Em andamento) -> Laranja */
+.badge-printing {
+  background: rgba(249, 115, 22, 0.16) !important;
+  color: #fb923c !important;
+  border: 1px solid rgba(249, 115, 22, 0.45) !important;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.18);
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.2);
 }
 
 .status-dot--printing {
-  background: #10b981 !important;
-  box-shadow: 0 0 8px #10b981 !important;
-  animation: pulseGreen 1.8s infinite ease-in-out !important;
+  background: #f97316 !important;
+  box-shadow: 0 0 8px #f97316 !important;
+  animation: pulseOrange 1.8s infinite ease-in-out !important;
 }
 
-@keyframes pulseGreen {
+@keyframes pulseOrange {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 6px #10b981;
+    box-shadow: 0 0 6px #f97316;
   }
   50% {
     transform: scale(1.25);
-    box-shadow: 0 0 14px #34d399, 0 0 4px #10b981;
+    box-shadow: 0 0 14px #fb923c, 0 0 4px #f97316;
   }
 }
 
 .progress-bar__fill--printing {
-  background: linear-gradient(90deg, #059669, #10b981, #34d399) !important;
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+  background: linear-gradient(90deg, #c2410c, #f97316, #fb923c) !important;
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.5);
   position: relative;
   overflow: hidden;
 }
@@ -3090,31 +3138,85 @@ p {
   100% { transform: translateX(100%); }
 }
 
-/* 2. ACABOU / CONCLUÍDO -> Roxo Elétrico / Safira Vibrante */
-.badge-completed {
-  background: rgba(139, 92, 246, 0.16) !important;
-  color: #c4b5fd !important;
-  border: 1px solid rgba(139, 92, 246, 0.4) !important;
+/* 2. ERRO -> Vermelho */
+.badge-danger,
+.badge-error {
+  background: rgba(239, 68, 68, 0.16) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.18);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
 }
 
-.status-dot--completed {
-  background: #8b5cf6 !important;
-  box-shadow: 0 0 8px #8b5cf6 !important;
+.status-dot--error,
+.status-dot--danger {
+  background: #ef4444 !important;
+  box-shadow: 0 0 8px #ef4444 !important;
   animation: none !important;
 }
 
-.progress-bar__fill--completed {
-  background: linear-gradient(90deg, #6d28d9, #8b5cf6, #a78bfa) !important;
-  box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+.progress-bar__fill--danger,
+.progress-bar__fill--error {
+  background: linear-gradient(90deg, #b91c1c, #ef4444, #f87171) !important;
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
+}
+
+/* 3. PAUSADO -> Amarelo */
+.badge-paused,
+.badge-warning {
+  background: rgba(234, 179, 8, 0.16) !important;
+  color: #facc15 !important;
+  border: 1px solid rgba(234, 179, 8, 0.45) !important;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 0 10px rgba(234, 179, 8, 0.2);
+}
+
+.status-dot--paused,
+.status-dot--warning {
+  background: #eab308 !important;
+  box-shadow: 0 0 8px #eab308 !important;
+  animation: none !important;
+}
+
+.progress-bar__fill--paused {
+  background: linear-gradient(90deg, #a16207, #eab308, #facc15) !important;
+  box-shadow: 0 0 10px rgba(234, 179, 8, 0.4);
+}
+
+/* 4. CONCLUÍDO -> Verde */
+.badge-completed,
+.badge-success {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(16, 185, 129, 0.45) !important;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+}
+
+.status-dot--completed,
+.status-dot--success {
+  background: #10b981 !important;
+  box-shadow: 0 0 8px #10b981 !important;
+  animation: none !important;
+}
+
+.progress-bar__fill--completed,
+.progress-bar__fill--success {
+  background: linear-gradient(90deg, #059669, #10b981, #34d399) !important;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
   width: 100% !important;
 }
 
-/* 3. NA FILA -> Âmbar / Laranja Suave */
+/* 5. NA FILA -> Âmbar / Laranja Neutro */
 .badge-queued {
   background: rgba(245, 158, 11, 0.16) !important;
   color: #fbbf24 !important;
@@ -3506,8 +3608,7 @@ p {
    REMOÇÃO COMPLETA DOS BOTÕES DE ABRIR/FECHAR SIDEBAR
    ========================================================================= */
 .sidebar__collapse-btn,
-.sidebar__close-btn,
-.topbar__menu-btn {
+.sidebar__close-btn {
   display: none !important;
 }
 

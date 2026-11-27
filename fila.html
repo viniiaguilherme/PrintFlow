@@ -13,7 +13,12 @@
 
 <body>
 
-  <div class="dashboard-layout" id="dashboardLayout">
+    <div class="dashboard-layout" id="dashboardLayout">
+    <script>
+      if (localStorage.getItem('printflow_sidebar_collapsed') === 'true' && window.innerWidth > 900) {
+        document.getElementById('dashboardLayout').classList.add('sidebar-collapsed');
+      }
+    </script>
 
     <!-- Fundo escuro exibido atrás da sidebar quando aberta no mobile -->
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
@@ -94,7 +99,13 @@
       <!-- TOPBAR COM BOTÃO TOGGLE DA SIDEBAR (DESKTOP & MOBILE) -->
       <header class="topbar">
         <div class="topbar__left">
-
+          <button type="button" class="topbar__menu-btn" id="mobileMenuBtn" aria-label="Menu de navegação">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+              <line x1="4" y1="7" x2="20" y2="7"></line>
+              <line x1="4" y1="12" x2="20" y2="12"></line>
+              <line x1="4" y1="17" x2="20" y2="17"></line>
+            </svg>
+          </button>
 
           <div class="topbar__search">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -153,16 +164,6 @@
             <span class="eyebrow">// FILA DE IMPRESSÃO & CONTROLE</span>
             <h1>Fila de Impressão</h1>
             <p id="queueSummary">5 trabalhos na fila · 4 impressoras monitoradas em tempo real</p>
-          </div>
-          <div class="dashboard-head__actions">
-            <button type="button" class="btn btn-primary" id="btnAbrirModalImpressao">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              Nova impressão
-            </button>
           </div>
         </div>
 
@@ -548,14 +549,14 @@
               <div class="job-progress">
                 <div class="job-progress__row">
                   <div class="progress-bar">
-                    <div class="progress-bar__fill" style="width:57%;"></div>
+                    <div class="progress-bar__fill progress-bar__fill--paused" style="width:57%;"></div>
                   </div>
                   <span class="job-progress__pct">57%</span>
                 </div>
               </div>
               <span class="job-row__time">48m</span>
               <div style="display:flex; align-items:center; gap: var(--space-3);">
-                <span class="badge badge-neutral">Pausado</span>
+                <span class="badge badge-paused"><span class="status-dot status-dot--paused" style="width:6px; height:6px;"></span> Pausado</span>
                 <div class="job-row__actions">
                   <button type="button" class="btn-icon btn-icon--sm btn-job-resume" aria-label="Retomar">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -626,7 +627,7 @@
               </div>
               <span class="job-row__time">—</span>
               <div style="display:flex; align-items:center; gap: var(--space-3);">
-                <span class="badge badge-danger">Erro</span>
+                <span class="badge badge-danger"><span class="status-dot status-dot--error" style="width:6px; height:6px;"></span> Erro</span>
                 <div class="job-row__actions">
                   <button type="button" class="btn-icon btn-icon--sm btn-job-retry" aria-label="Reenviar">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -927,9 +928,6 @@
           if (btnVerMinhasImpressoes) btnVerMinhasImpressoes.classList.remove('is-active');
           activeViewMode = 'geral';
           applyFilters();
-          if (typeof showToast === 'function') {
-            showToast('Fila Geral', 'Exibindo todos os trabalhos de todas as impressoras.');
-          }
         });
       }
 
@@ -940,9 +938,6 @@
           if (btnVerFilaGeral) btnVerFilaGeral.classList.remove('is-active');
           activeViewMode = 'minhas';
           applyFilters();
-          if (typeof showToast === 'function') {
-            showToast('Minhas Impressões', 'Filtrando apenas os trabalhos do seu usuário.');
-          }
         });
       }
 
@@ -972,64 +967,6 @@
       }
     });
   </script>
-
-  <!-- BARRA DE NAVEGAÇÃO INFERIOR MOBILE -->
-  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação mobile">
-    <a href="dashboard.html" class="mobile-nav-item" data-nav="dashboard">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-      </svg>
-      <span>Painel</span>
-    </a>
-    <a href="fila.html" class="mobile-nav-item is-active" data-nav="fila">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <line x1="4" y1="6" x2="20" y2="6" />
-        <line x1="4" y1="12" x2="20" y2="12" />
-        <line x1="4" y1="18" x2="14" y2="18" />
-      </svg>
-      <span>Fila</span>
-    </a>
-    <a href="historico.html" class="mobile-nav-item" data-nav="historico">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <circle cx="12" cy="12" r="9" />
-        <polyline points="12 7 12 12 15 15" />
-      </svg>
-      <span>Histórico</span>
-    </a>
-    <a href="impressoras.html" class="mobile-nav-item" data-nav="impressoras">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <rect x="4" y="9" width="16" height="7" rx="1.5" />
-        <path d="M7 9V6a2 2 0 012-2h6a2 2 0 012 2v3" />
-        <path d="M7 16v2a1 1 0 001 1h8a1 1 0 001-1v-2" />
-      </svg>
-      <span>Frota</span>
-    </a>
-    <a href="espacos.html" class="mobile-nav-item" data-nav="espacos">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <path d="M4 17l8-4 8 4-8 4-8-4z" />
-        <path d="M4 12l8-4 8 4" />
-        <path d="M4 7l8-4 8 4" />
-      </svg>
-      <span>Espaços</span>
-    </a>
-    <button type="button" class="mobile-nav-item" id="mobileMenuBtn" aria-label="Mais opções">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-        stroke-linejoin="round">
-        <line x1="3" y1="6" x2="21" y2="6" />
-        <line x1="3" y1="12" x2="21" y2="12" />
-        <line x1="3" y1="18" x2="21" y2="18" />
-      </svg>
-      <span>Menu</span>
-    </button>
-  </nav>
 
 </body>
 

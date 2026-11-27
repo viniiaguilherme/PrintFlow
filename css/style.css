@@ -1395,9 +1395,9 @@ p {
   gap: var(--space-4);
   position: sticky;
   top: 0;
-  background: rgba(10, 11, 13, .98);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: #0a0b0d;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   z-index: 100;
 }
 
@@ -2040,6 +2040,8 @@ p {
   font-weight: 600;
   font-size: .9375rem;
   color: var(--color-text-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
  
 .printer-group__meta {
@@ -2048,6 +2050,11 @@ p {
   letter-spacing: .04em;
   text-transform: uppercase;
   color: var(--color-text-tertiary);
+  margin-left: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
  
 .printer-group__empty {
@@ -2325,7 +2332,7 @@ p {
   }
 }
  
-@media (max-width: 680px) {
+@media (max-width: 768px) {
   .queue-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -2341,10 +2348,11 @@ p {
     width: 100%;
   }
 
-  /* Abas de filtro swipeable horizontalmente */
+  /* Abas de filtro swipeable horizontalmente sem quebra de linha */
   .filter-tabs {
-    display: flex;
-    overflow-x: auto;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     white-space: nowrap;
@@ -2358,9 +2366,10 @@ p {
   }
 
   .filter-tabs__btn {
-    flex-shrink: 0;
+    flex-shrink: 0 !important;
     padding: .45rem .8rem;
     font-size: .6875rem;
+    white-space: nowrap !important;
   }
  
   .stat-simple-grid {
@@ -2375,59 +2384,125 @@ p {
   .stat-simple__value {
     font-size: 1.35rem;
   }
+
+  /* Cabeçalho do grupo de impressora no celular */
+  .printer-group__header {
+    padding: var(--space-3) var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .printer-group__name {
+    font-size: .875rem;
+  }
+
+  .printer-group__meta {
+    font-size: .6875rem;
+  }
  
-  /* Fila de impressão: cada trabalho vira um card moderno e touch-friendly */
+  /* Fila de impressão: cada trabalho vira um card moderno, touch-friendly e sem sobreposições */
   .job-row {
-    display: grid;
-    grid-template-columns: 36px 1fr auto;
-    row-gap: var(--space-3);
-    column-gap: var(--space-3);
-    align-items: center;
-    padding: var(--space-4);
+    display: grid !important;
+    grid-template-columns: 38px 1fr !important;
+    row-gap: var(--space-3) !important;
+    column-gap: var(--space-3) !important;
+    align-items: start !important;
+    padding: var(--space-3) var(--space-4) !important;
   }
  
   .job-row__handle,
   .job-row__index,
   .job-row__color,
   .job-row__time {
-    display: none;
+    display: none !important;
   }
 
   .job-material-chip {
-    grid-column: 1;
-    grid-row: 1;
-    width: 36px;
-    height: 36px;
-    font-size: .625rem;
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    width: 38px !important;
+    height: 38px !important;
+    font-size: .6875rem !important;
+    margin-top: 2px !important;
   }
 
   .job-row__info {
-    grid-column: 2;
-    grid-row: 1;
-    min-width: 0;
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+  }
+
+  .job-row__info > div:first-child {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
   }
 
   .job-row__title {
-    font-size: .875rem;
+    width: 100% !important;
+    display: block !important;
+    font-size: .9375rem !important;
+    font-weight: 600 !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    line-height: 1.35 !important;
+    margin-bottom: 2px !important;
+  }
+
+  .badge-user-highlight {
+    font-size: .6875rem !important;
+    padding: 2px 7px !important;
+    white-space: nowrap !important;
+  }
+
+  .job-printer-tag {
+    font-size: .6875rem !important;
+    padding: 2px 7px !important;
+    white-space: nowrap !important;
   }
 
   .job-row__subtitle {
-    font-size: .75rem;
+    font-size: .75rem !important;
+    color: var(--color-text-tertiary) !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    margin-top: 2px !important;
   }
 
-  .job-row > div:last-of-type {
-    grid-column: 3;
-    grid-row: 1;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2);
-  }
-
+  /* Barra de progresso full width */
   .job-progress {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    width: 100%;
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    margin-top: 2px !important;
+  }
+
+  /* Status badge e Ações em linha dedicada no rodapé do card */
+  .job-row > div:last-of-type {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding-top: var(--space-2) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+    gap: var(--space-2) !important;
+    margin-top: 2px !important;
+  }
+
+  .job-row > div:last-of-type .badge {
+    flex-shrink: 0 !important;
+  }
+
+  .job-row__actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: var(--space-2) !important;
+    margin-left: auto !important;
   }
 }
 
@@ -3261,6 +3336,8 @@ p {
   align-items: center;
   gap: 5px;
   font-size: 0.75rem;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-user-highlight svg {
@@ -3280,11 +3357,14 @@ p {
   border-radius: var(--radius-full);
   font-size: 0.75rem;
   color: var(--color-text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .job-printer-tag strong {
   color: #ffffff;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .job-printer-tag svg {

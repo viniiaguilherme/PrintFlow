@@ -647,3 +647,97 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
 });
+
+/* =========================================================================
+   15. NOTIFICAÇÕES (sino ao lado do avatar)
+   -------------------------------------------------------------------------
+   Cria o sino à esquerda do avatar em qualquer página que tenha o avatar
+   (navbar simples ou topbar do dashboard). A lista está vazia por enquanto.
+
+   Para exibir notificações no futuro, basta chamar:
+     renderizarNotificacoes([{ titulo: '...', mensagem: '...', lida: false }]);
+   ========================================================================= */
+function renderizarNotificacoes(lista) {
+  var corpo = document.getElementById('notifLista');
+  var ponto = document.querySelector('#notifButton .notif-dot');
+  if (!corpo) return;
+  lista = lista || [];
+
+  function esc(t) {
+    var d = document.createElement('div');
+    d.textContent = t == null ? '' : String(t);
+    return d.innerHTML;
+  }
+
+  if (!lista.length) {
+    corpo.innerHTML =
+      '<div class="notif-empty">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0z"/></svg>' +
+        '<span>Nenhuma notificação por enquanto.</span>' +
+      '</div>';
+    if (ponto) ponto.style.display = 'none';
+    return;
+  }
+
+  corpo.innerHTML = lista.map(function (n) {
+    return '<div class="notif-item' + (n.lida ? '' : ' is-unread') + '">' +
+      '<div class="notif-item__title">' + esc(n.titulo) + '</div>' +
+      (n.mensagem ? '<div class="notif-item__msg">' + esc(n.mensagem) + '</div>' : '') +
+    '</div>';
+  }).join('');
+  if (ponto) ponto.style.display = lista.some(function (n) { return !n.lida; }) ? '' : 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  var avatarButton = document.getElementById('avatarButton');
+  if (!avatarButton || document.getElementById('notifButton')) return;
+
+  var avatarWrap = avatarButton.closest('.dropdown');
+  if (!avatarWrap) return;
+
+  // A topbar do dashboard já traz um .dropdown com #notifMenu (sem botão);
+  // nas demais páginas (navbar simples) o dropdown é criado aqui.
+  var menu = document.getElementById('notifMenu');
+  var wrap = menu ? menu.closest('.dropdown') : null;
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.className = 'dropdown';
+    menu = document.createElement('div');
+    menu.id = 'notifMenu';
+    menu.className = 'dropdown__menu';
+    wrap.appendChild(menu);
+    avatarWrap.parentNode.insertBefore(wrap, avatarWrap);
+  }
+  wrap.classList.add('dropdown--notif');
+  menu.classList.add('dropdown__menu--notif');
+  menu.innerHTML = '<div class="notif-head">Notificações</div><div id="notifLista"></div>';
+
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'notifButton';
+  btn.className = 'btn-icon topbar__icon-btn notif-btn';
+  btn.setAttribute('aria-label', 'Notificações');
+  btn.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0z"/></svg>' +
+    '<span class="notif-dot" style="display:none;"></span>';
+  wrap.insertBefore(btn, menu);
+
+  btn.addEventListener('click', function (event) {
+    event.stopPropagation();
+    var aberto = menu.classList.contains('is-open');
+    document.querySelectorAll('.dropdown__menu.is-open').forEach(function (m) {
+      m.classList.remove('is-open');
+    });
+    if (!aberto) menu.classList.add('is-open');
+  });
+  // Clicar dentro do painel não deve fechá-lo
+  menu.addEventListener('click', function (event) { event.stopPropagation(); });
+
+  // Na página inicial o avatar fica escondido até haver sessão: o sino acompanha
+  wrap.style.display = avatarWrap.style.display;
+  new MutationObserver(function () {
+    wrap.style.display = avatarWrap.style.display;
+  }).observe(avatarWrap, { attributes: true, attributeFilter: ['style'] });
+
+  renderizarNotificacoes([]);
+});

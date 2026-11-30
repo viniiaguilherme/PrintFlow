@@ -119,10 +119,8 @@
             <p>Gerencie cargos e acessos.</p>
           </div>
           <div class="dashboard-head__actions">
-            <!-- Funcionalidade ainda não implementada: por enquanto apenas
-                 exibe um aviso (mesmo padrão usado nos demais links/botões
-                 ainda não implementados). -->
-            <button type="button" class="btn btn-primary" data-feature-toast>
+            <!-- Só Donos veem este botão (data-requer-cargo é tratado em js/script.js) -->
+            <button type="button" class="btn btn-primary" id="convidarBtn" data-requer-cargo="Dono">
               <i data-lucide="user-plus"></i>
               Convidar usuário
             </button>
@@ -172,6 +170,37 @@
 
   <!-- Menu de escolha de cargo (aberto ao clicar no cargo de um membro; só donos) -->
   <div class="dropdown__menu" id="cargoMenu" style="position: fixed; right: auto; min-width: 160px;"></div>
+
+  <!-- =====================================================
+       MODAL — CONVIDAR USUÁRIO
+       Mostra o código de convite e um link que abre
+       espacos.html com o código já preenchido.
+  ====================================================== -->
+  <div class="modal-overlay" id="convidarOverlay">
+    <div class="modal">
+      <div class="modal__head">
+        <h3 class="modal__title">Convidar usuário</h3>
+        <button class="modal__close" type="button" id="convidarClose" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p>Envie o link abaixo para quem você quer convidar. Quem abrir o link e confirmar entra no espaço como <strong style="color: var(--color-text-primary);">Maker</strong> (você pode mudar o cargo depois), sem precisar de código nem de senha.</p>
+
+        <div class="form-group" style="margin-top: var(--space-5); margin-bottom: 0;">
+          <label class="form-label" for="convidarLink">Link de convite</label>
+          <div class="input-group">
+            <input class="form-input" type="text" id="convidarLink" readonly style="font-size: .8125rem;">
+            <button type="button" class="btn btn-outline" id="convidarCopiarLink" disabled>Copiar</button>
+          </div>
+          <span class="form-hint">Válido até <strong id="convidarExpira">—</strong>. Quem tiver o link consegue ingressar, então envie só a pessoas de confiança. A pessoa precisa estar logada (ou criar uma conta) para aceitar.</span>
+        </div>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn-outline" id="convidarFechar">Fechar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Pilha de notificações toast -->
   <div class="toast-stack" id="toastStack"></div>
@@ -305,6 +334,78 @@
       }
 
       carregarMembros();
+
+      /* ---------- Convidar usuário (link com token, gerado no banco) ---------- */
+      var URL_PUBLICA = 'https://viniiaguilherme.github.io/PrintFlow/';
+      var convidarBtn = document.getElementById('convidarBtn');
+      var convidarOverlay = document.getElementById('convidarOverlay');
+      var convidarLink = document.getElementById('convidarLink');
+      var convidarExpira = document.getElementById('convidarExpira');
+      var convidarCopiar = document.getElementById('convidarCopiarLink');
+
+      function copiarTexto(texto, mensagem) {
+        function ok() { showToast('Copiado', mensagem); }
+        function fallback() {
+          var tmp = document.createElement('textarea');
+          tmp.value = texto;
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { document.execCommand('copy'); ok(); }
+          catch (e) { showToast('Erro', 'Não foi possível copiar. Selecione e copie manualmente.', 'error'); }
+          tmp.remove();
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(texto).then(ok).catch(fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      function fecharConvite() { convidarOverlay.classList.remove('is-open'); }
+
+      if (convidarBtn) {
+        convidarBtn.addEventListener('click', async function () {
+          if (!espacoId) {
+            showToast('Atenção', 'Nenhum espaço selecionado.', 'error');
+            return;
+          }
+
+          convidarLink.value = 'Gerando link...';
+          convidarExpira.textContent = '—';
+          convidarCopiar.disabled = true;
+          convidarOverlay.classList.add('is-open');
+          renderizarIconesLucide();
+
+          // Cada vez que o modal abre, o banco cria um convite novo (RPC criar_convite)
+          var r = await supabaseClient.rpc('criar_convite', { p_espaco_id: espacoId });
+          if (r.error || !r.data) {
+            fecharConvite();
+            showToast('Erro', r.error ? r.error.message : 'Não foi possível gerar o convite.', 'error');
+            return;
+          }
+
+          // Sempre o endereço público (GitHub Pages), mesmo se você estiver testando
+          // localmente (127.0.0.1), pra o link funcionar para quem receber.
+          var url = new URL('espacos.html', URL_PUBLICA);
+          url.searchParams.set('convite', r.data.token);
+
+          convidarLink.value = url.toString();
+          convidarExpira.textContent = new Date(r.data.expira_em).toLocaleString('pt-BR', {
+            day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+          });
+          convidarCopiar.disabled = false;
+        });
+
+        convidarCopiar.addEventListener('click', function () {
+          copiarTexto(convidarLink.value, 'Link de convite copiado.');
+        });
+        document.getElementById('convidarClose').addEventListener('click', fecharConvite);
+        document.getElementById('convidarFechar').addEventListener('click', fecharConvite);
+        convidarOverlay.addEventListener('click', function (e) { if (e.target === convidarOverlay) fecharConvite(); });
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && convidarOverlay.classList.contains('is-open')) fecharConvite();
+        });
+      }
 
       // Remover membro — delegado no tbody, já que as linhas são recriadas
       // a cada carregarMembros().

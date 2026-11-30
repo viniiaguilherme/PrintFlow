@@ -155,6 +155,13 @@
   <script src="js/script.js"></script>
   <script>
     // Lista, cria espaços — tudo via Supabase (RPC meus_espacos / criar_espaco).
+    // Link de convite: espacos.html?convite=TOKEN. O token é guardado já aqui, antes de
+    // qualquer redirecionamento ao login, para a pessoa não perdê-lo ao entrar/criar conta.
+    (function () {
+      var t = new URLSearchParams(window.location.search).get('convite');
+      if (t) { try { localStorage.setItem('convite_pendente', t); } catch (e) {} }
+    })();
+
     document.addEventListener('DOMContentLoaded', function () {
       var grid = document.getElementById('spacesGrid');
       var emptyState = document.getElementById('spacesEmpty');
@@ -291,6 +298,35 @@
       }
 
       carregarEspacos();
+
+      // Convite pendente (vindo do link ?convite=TOKEN, guardado no topo do script)
+      var tokenConvite = null;
+      try { tokenConvite = localStorage.getItem('convite_pendente'); } catch (err) {}
+      if (new URLSearchParams(window.location.search).get('convite')) {
+        history.replaceState(null, '', 'espacos.html'); // tira o token da barra de endereço
+      }
+
+      if (tokenConvite) {
+        (async function () {
+          var confirmar = await confirmarAcao({
+            titulo: 'Convite para um espaço',
+            mensagem: 'Você recebeu um convite para entrar em um espaço do PrintFlow. Deseja entrar?',
+            textoConfirmar: 'Entrar'
+          });
+
+          // Seja qual for a resposta, o token deixa de ficar guardado
+          try { localStorage.removeItem('convite_pendente'); } catch (err) {}
+          if (!confirmar) return;
+
+          var r = await supabaseClient.rpc('ingressar_por_convite', { p_token: tokenConvite });
+          if (r.error) {
+            showToast('Erro', escapeHtml(r.error.message), 'error');
+            return;
+          }
+          showToast('Sucesso', 'Você agora faz parte de "' + escapeHtml(r.data.nome) + '"!', 'success');
+          carregarEspacos();
+        })();
+      }
 
       // Sair de um espaço — delegado no grid, já que os cards são recriados
       // a cada carregarEspacos().

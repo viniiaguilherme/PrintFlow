@@ -146,6 +146,48 @@
     </div>
   </div>
 
+  <!-- =====================================================
+       MODAL — CONVITE PARA UM ESPAÇO
+       Aberto pelo link espacos.html?convite=TOKEN (ou pelo "Ver Mais" da
+       notificação). Mostra nome e descrição do espaço antes de aceitar.
+  ====================================================== -->
+  <div class="modal-overlay" id="conviteOverlay">
+    <div class="modal">
+      <div class="modal__head">
+        <h3 class="modal__title">Convite para um espaço</h3>
+        <button class="modal__close" type="button" id="conviteClose" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p id="conviteCarregando">Carregando convite...</p>
+
+        <div id="conviteConteudo" style="display:none;">
+          <p><strong id="conviteRemetente" style="color: var(--color-text-primary);"></strong> convidou você para entrar neste espaço:</p>
+
+          <div class="settings-subcard" style="margin-top: var(--space-4);">
+            <div class="card-feature__icon" style="margin-bottom: var(--space-3);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l8-4 8 4-8 4-8-4z"/><path d="M4 12l8-4 8 4"/><path d="M4 7l8-4 8 4"/></svg>
+            </div>
+            <h4 id="conviteNome" style="font-size: 1.125rem; margin-bottom: var(--space-2); word-break: break-word;"></h4>
+            <p id="conviteDescricao" style="font-size: .9375rem; word-break: break-word; white-space: pre-line;"></p>
+          </div>
+
+          <p class="form-hint" style="margin-top: var(--space-4);">Você entra como Maker. O dono do espaço pode mudar seu cargo depois.</p>
+        </div>
+
+        <div class="alert alert-warning" id="conviteErro" style="display:none;">
+          <i data-lucide="alert-triangle"></i>
+          <div id="conviteErroMsg"></div>
+        </div>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn-outline" id="conviteRecusar">Agora não</button>
+        <button type="button" class="btn btn-primary" id="conviteEntrar" style="display:none;">Entrar no espaço</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pilha de notificações toast -->
   <div class="toast-stack" id="toastStack"></div>
 
@@ -300,33 +342,103 @@
       carregarEspacos();
 
       // Convite pendente (vindo do link ?convite=TOKEN, guardado no topo do script)
+      var conviteOverlay = document.getElementById('conviteOverlay');
+      var conviteCarregando = document.getElementById('conviteCarregando');
+      var conviteConteudo = document.getElementById('conviteConteudo');
+      var conviteErro = document.getElementById('conviteErro');
+      var conviteEntrar = document.getElementById('conviteEntrar');
+      var conviteRecusar = document.getElementById('conviteRecusar');
       var tokenConvite = null;
+
       try { tokenConvite = localStorage.getItem('convite_pendente'); } catch (err) {}
       if (new URLSearchParams(window.location.search).get('convite')) {
         history.replaceState(null, '', 'espacos.html'); // tira o token da barra de endereço
       }
 
-      if (tokenConvite) {
-        (async function () {
-          var confirmar = await confirmarAcao({
-            titulo: 'Convite para um espaço',
-            mensagem: 'Você recebeu um convite para entrar em um espaço do PrintFlow. Deseja entrar?',
-            textoConfirmar: 'Entrar'
-          });
-
-          // Seja qual for a resposta, o token deixa de ficar guardado
-          try { localStorage.removeItem('convite_pendente'); } catch (err) {}
-          if (!confirmar) return;
-
-          var r = await supabaseClient.rpc('ingressar_por_convite', { p_token: tokenConvite });
-          if (r.error) {
-            showToast('Erro', escapeHtml(r.error.message), 'error');
-            return;
-          }
-          showToast('Sucesso', 'Você agora faz parte de "' + escapeHtml(r.data.nome) + '"!', 'success');
-          carregarEspacos();
-        })();
+      // O token deixa de ficar guardado assim que a pessoa responde ao convite
+      function descartarConvite() {
+        tokenConvite = null;
+        try { localStorage.removeItem('convite_pendente'); } catch (err) {}
       }
+
+      function fecharConvite() {
+        conviteOverlay.classList.remove('is-open');
+        descartarConvite();
+      }
+
+      function mostrarErroConvite(mensagem) {
+        conviteCarregando.style.display = 'none';
+        conviteConteudo.style.display = 'none';
+        conviteEntrar.style.display = 'none';
+        document.getElementById('conviteErroMsg').textContent = mensagem;
+        conviteErro.style.display = '';
+        conviteRecusar.textContent = 'Fechar';
+        renderizarIconesLucide();
+      }
+
+      async function abrirConvite() {
+        // Sem sessão, o script.js já leva para o login; o token continua guardado
+        // e o convite reaparece quando a pessoa voltar logada.
+        var sessao = await supabaseClient.auth.getSession();
+        if (!sessao.data.session) return;
+
+        conviteCarregando.style.display = '';
+        conviteConteudo.style.display = 'none';
+        conviteErro.style.display = 'none';
+        conviteEntrar.style.display = 'none';
+        conviteRecusar.textContent = 'Agora não';
+        conviteOverlay.classList.add('is-open');
+
+        var r = await supabaseClient.rpc('detalhes_convite', { p_token: tokenConvite });
+
+        if (r.error || !r.data) {
+          mostrarErroConvite(r.error ? r.error.message : 'Não foi possível abrir este convite.');
+          descartarConvite();
+          return;
+        }
+
+        if (r.data.ja_membro) {
+          mostrarErroConvite('Você já faz parte deste espaço.');
+          descartarConvite();
+          return;
+        }
+
+        // textContent: nome e descrição vêm de outros usuários, nunca como HTML
+        document.getElementById('conviteRemetente').textContent = r.data.convidado_por || 'Alguém';
+        document.getElementById('conviteNome').textContent = r.data.nome || 'Espaço sem nome';
+        document.getElementById('conviteDescricao').textContent = r.data.descricao || 'Sem descrição.';
+        conviteCarregando.style.display = 'none';
+        conviteConteudo.style.display = '';
+        conviteEntrar.style.display = '';
+        conviteEntrar.disabled = false;
+      }
+
+      conviteEntrar.addEventListener('click', async function () {
+        if (!tokenConvite) return;
+        conviteEntrar.disabled = true;
+
+        var r = await supabaseClient.rpc('ingressar_por_convite', { p_token: tokenConvite });
+        if (r.error) {
+          mostrarErroConvite(r.error.message);
+          descartarConvite();
+          return;
+        }
+
+        fecharConvite();
+        showToast('Sucesso', 'Você agora faz parte de "' + escapeHtml(r.data.nome) + '"!', 'success');
+        carregarEspacos();
+      });
+
+      conviteRecusar.addEventListener('click', fecharConvite);
+      document.getElementById('conviteClose').addEventListener('click', fecharConvite);
+      conviteOverlay.addEventListener('click', function (event) {
+        if (event.target === conviteOverlay) fecharConvite();
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && conviteOverlay.classList.contains('is-open')) fecharConvite();
+      });
+
+      if (tokenConvite) abrirConvite();
 
       // Sair de um espaço — delegado no grid, já que os cards são recriados
       // a cada carregarEspacos().

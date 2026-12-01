@@ -41,13 +41,18 @@ document.addEventListener('DOMContentLoaded', function () {
     ehDono = !!d && d.cargo === 'Dono';
   });
 
-  // Estilo do arrastar e soltar (injetado aqui para não depender de mexer no fila.html)
+  // Estilo do arrastar e soltar + lista de filamentos do modal "Enviar para impressora"
+  // (injetado aqui para não depender de mexer no fila.html)
   var estiloDnd = document.createElement('style');
   estiloDnd.textContent =
     '.job-row[draggable="true"] .job-row__handle { cursor: grab; }' +
     '.job-row.is-dragging { opacity: .35; }' +
     '.job-row.drop-before { box-shadow: inset 0 2px 0 var(--color-accent); }' +
-    '.job-row.drop-after { box-shadow: inset 0 -2px 0 var(--color-accent); }';
+    '.job-row.drop-after { box-shadow: inset 0 -2px 0 var(--color-accent); }' +
+    '.pick-item__main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }' +
+    '.pick-item__fils { display: flex; flex-wrap: wrap; gap: 4px 6px; }' +
+    '.pick-item__fil { font-family: var(--font-mono); font-size: .6875rem; letter-spacing: .02em; padding: .15rem .5rem; border-radius: var(--radius-full); background: var(--color-info-dim); color: var(--color-info); }' +
+    '.pick-item__fil--vazio { padding: 0; background: none; color: var(--color-text-tertiary); font-family: var(--font-body); font-size: .75rem; letter-spacing: 0; }';
   document.head.appendChild(estiloDnd);
 
   var LIMITE_ARQUIVO = 50 * 1024 * 1024; // 50 MB (limite do bucket)
@@ -260,7 +265,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '<span class="job-progress__pct">100%</span></div></div>' +
       '<span class="job-row__time">' + fmtTempo(j.tempo_min, 'concluido') + '</span>' +
       '<div style="display:flex; align-items:center; gap: var(--space-3);"><span class="badge badge-success">Concluído</span>' +
-        '<div class="job-row__actions">' + baixarBtn(j) + '</div></div></div>';
+        '<div class="job-row__actions">' + baixarBtn(j) + btn(j, 'repetir', 'repeat', 'Repetir impressão') + '</div></div></div>';
   }
 
   /* ---------- Cards das impressoras ---------- */
@@ -494,6 +499,20 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
+    if (acao === 'repetir') {
+      var confirmarRepeticao = await confirmarAcao({
+        titulo: 'Repetir impressão',
+        mensagem: 'Repetir "' + nome + '"? Uma nova impressão será adicionada ao fim da fila.',
+        textoConfirmar: 'Repetir'
+      });
+      if (!confirmarRepeticao) return;
+      r = await supabaseClient.rpc('repetir_impressao', { p_impressao_id: id });
+      if (r.error) { showToast('Erro', esc(r.error.message), 'error'); return; }
+      showToast('Sucesso', '"' + esc(nome) + '" foi adicionada ao fim da fila!', 'success');
+      carregar();
+      return;
+    }
+
     if (acao === 'arquivar') {
       r = await supabaseClient.rpc('arquivar_impressao', { p_impressao_id: id });
       if (r.error) { showToast('Erro', esc(r.error.message), 'error'); return; }
@@ -554,6 +573,17 @@ document.addEventListener('DOMContentLoaded', function () {
     enviarAlvoId = null;
   }
 
+  // Cores dos filamentos carregados na impressora (ex.: "PLA Branco", "PETG Preto")
+  function coresImpressoraHtml(imp) {
+    var fs = Array.isArray(imp.filamentos) ? imp.filamentos : [];
+    if (!fs.length) {
+      return '<span class="pick-item__fil pick-item__fil--vazio">Nenhum filamento carregado</span>';
+    }
+    return fs.map(function (f) {
+      return '<span class="pick-item__fil">' + esc([f.tipo, f.nome].filter(Boolean).join(' ')) + '</span>';
+    }).join('');
+  }
+
   function abrirSelecao(job) {
     if (!job) return;
     if (!impressoras.length) {
@@ -565,7 +595,10 @@ document.addEventListener('DOMContentLoaded', function () {
     enviarLista.innerHTML = impressoras.map(function (imp) {
       var ocupada = jobDaImpressora(imp);
       return '<button type="button" class="pick-item" data-imp-id="' + imp.id + '"' + (ocupada ? ' disabled' : '') + '>' +
-        '<span class="pick-item__name">' + esc(imp.nome) + '</span>' +
+        '<span class="pick-item__main">' +
+          '<span class="pick-item__name">' + esc(imp.nome) + '</span>' +
+          '<span class="pick-item__fils">' + coresImpressoraHtml(imp) + '</span>' +
+        '</span>' +
         '<span class="pick-item__state">' + (ocupada ? 'Ocupada' : 'Livre') + '</span></button>';
     }).join('');
     enviarOverlay.classList.add('is-open');

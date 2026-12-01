@@ -695,20 +695,35 @@ function renderizarNotificacoes(lista) {
 
   corpo.innerHTML = lista.map(function (n) {
     var nome = n.remetente_nome || 'Alguém';
-    var acao;
-    if (n.valido && n.token) {
-      var href = URL_PUBLICA_SITE + 'espacos.html?convite=' + encodeURIComponent(n.token);
-      acao = '<a class="notif-item__link" href="' + esc(href) + '">Ver Mais</a>';
+    var texto, classe = '';
+
+    if (n.tipo === 'erro_impressao') {
+      // Alerta de erro: avisa quem pôs a impressão na fila e quem a enviou à impressora
+      classe = ' notif-item--erro';
+      texto = '<strong>' + esc(nome) + '</strong> marcou erro em <strong>' + esc(n.titulo || 'uma impressão') + '</strong>' +
+        (n.impressora_nome ? ' na impressora <strong>' + esc(n.impressora_nome) + '</strong>' : '') +
+        (n.espaco_nome ? ' do espaço <strong>' + esc(n.espaco_nome) + '</strong>' : '') + '. ' +
+        (n.espaco_id
+          ? '<a class="notif-item__link" href="fila.html?espaco_id=' + encodeURIComponent(n.espaco_id) + '">Ver fila</a>'
+          : '');
     } else {
-      acao = '<span class="notif-item__expired">Convite expirado ou já utilizado.</span>';
+      // Convite para um espaço
+      var acao;
+      if (n.valido && n.token) {
+        var href = URL_PUBLICA_SITE + 'espacos.html?convite=' + encodeURIComponent(n.token);
+        acao = '<a class="notif-item__link" href="' + esc(href) + '">Ver Mais</a>';
+      } else {
+        acao = '<span class="notif-item__expired">Convite expirado ou já utilizado.</span>';
+      }
+      texto = '<strong>' + esc(nome) + '</strong> convidou você para um espaço. ' + acao;
     }
-    return '<div class="notif-item' + (n.lida ? '' : ' is-unread') + '">' +
+
+    return '<div class="notif-item' + classe + (n.lida ? '' : ' is-unread') + '">' +
       '<span class="avatar avatar-sm">' + esc(calcularIniciais(nome)) + '</span>' +
-      '<div class="notif-item__text"><strong>' + esc(nome) + '</strong> convidou você para um espaço. ' + acao +
+      '<div class="notif-item__text">' + texto +
         '<span class="notif-item__time">' + esc(fmtData(n.criada_em)) + '</span></div>' +
     '</div>';
   }).join('');
-
   if (ponto) ponto.style.display = lista.some(function (n) { return !n.lida; }) ? '' : 'none';
 }
 

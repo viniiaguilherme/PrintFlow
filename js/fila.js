@@ -526,6 +526,27 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!ok) return;
     }
 
+    if (acao === 'erro') {
+      // Quem recebe o alerta: quem pôs a impressão na fila e quem a enviou para a impressora
+      var quemFila = job && job.autor;
+      var quemImpressora = job && job.enviado_por_nome;
+      var destino;
+      if (quemFila && quemImpressora && quemFila === quemImpressora) {
+        destino = quemFila + ', que enviou esta impressão para a fila e para a impressora';
+      } else if (quemFila && quemImpressora) {
+        destino = 'quem enviou esta impressão para a fila (' + quemFila + ') e para a impressora (' + quemImpressora + ')';
+      } else {
+        destino = 'quem enviou esta impressão para a fila e para a impressora';
+      }
+      var okErro = await confirmarAcao({
+        titulo: 'Marcar erro na impressão',
+        mensagem: 'Marcar "' + nome + '" com erro? Um alerta será enviado, no campo de notificações, para ' + destino + '. A impressão fica parada até ser retomada ou devolvida à fila.',
+        textoConfirmar: 'Marcar erro e enviar alerta',
+        perigo: true
+      });
+      if (!okErro) return;
+    }
+
     if (acao === 'remover') {
       var confirmarRemocao = await confirmarAcao({
         titulo: 'Remover impressão',
@@ -546,6 +567,9 @@ document.addEventListener('DOMContentLoaded', function () {
       r = await supabaseClient.rpc('atualizar_status_impressao', { p_impressao_id: id, p_status: acao });
     }
     if (r.error) { showToast('Erro', esc(r.error.message), 'error'); return; }
+    if (acao === 'erro') {
+      showToast('Alerta enviado', 'O erro em "' + esc(nome) + '" foi registrado e os responsáveis foram avisados.', 'success');
+    }
     carregar();
   }
   container.addEventListener('click', tratarAcao);

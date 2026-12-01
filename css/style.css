@@ -2453,3 +2453,13 @@ p {
   font-size: .6875rem;
   color: var(--color-text-tertiary);
 }
+
+/* --- Notificação de erro de impressão: faixa vermelha à esquerda --- */
+.notif-item--erro {
+  border-left: 3px solid var(--color-danger);
+}
+
+.notif-item--erro .avatar {
+  background: var(--color-danger);
+  color: #fff;
+}

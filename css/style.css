@@ -33,6 +33,8 @@
    28. Fila de impressão / Usuários / Configurações
    29. Tela de Espaços
    30. Tela de Impressoras
+   31. Botão de ação destrutiva
+   32. Notificações (sino ao lado do avatar)
    ========================================================================= */
 
 /* =========================================================================
@@ -1670,12 +1672,12 @@ p {
    anteriores — apenas soma novas classes reaproveitando os tokens já
    existentes (cores, fontes, espaçamentos).
    ========================================================================= */
- 
+
 /* --- Campo de busca com ícone (usado na fila e em usuários) --- */
 .search-field {
   position: relative;
 }
- 
+
 .search-field svg {
   position: absolute;
   left: var(--space-3);
@@ -1686,21 +1688,21 @@ p {
   color: var(--color-text-tertiary);
   pointer-events: none;
 }
- 
+
 .search-field input {
   padding-left: 2.5rem;
   min-width: 240px;
 }
- 
+
 .input-group {
   display: flex;
   gap: var(--space-2);
 }
- 
+
 .input-group .form-input {
   flex: 1;
 }
- 
+
 /* --- Abas de filtro (pill tabs) --- */
 .filter-tabs {
   display: inline-flex;
@@ -1712,7 +1714,7 @@ p {
   padding: 4px;
   flex-wrap: wrap;
 }
- 
+
 .filter-tabs__btn {
   font-family: var(--font-mono);
   font-size: .6875rem;
@@ -1725,16 +1727,16 @@ p {
   white-space: nowrap;
   transition: background var(--transition-fast), color var(--transition-fast);
 }
- 
+
 .filter-tabs__btn:hover {
   color: var(--color-text-primary);
 }
- 
+
 .filter-tabs__btn.is-active {
   background: var(--color-accent-dim);
   color: var(--color-accent-bright);
 }
- 
+
 .queue-toolbar {
   display: flex;
   align-items: center;
@@ -1743,34 +1745,34 @@ p {
   margin-bottom: var(--space-5);
   flex-wrap: wrap;
 }
- 
+
 .queue-toolbar__search {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
- 
+
 /* --- Indicadores de status (dot colorido + texto) --- */
 .status-dot--idle {
   background: var(--color-text-tertiary);
   box-shadow: none;
 }
- 
+
 .status-dot--warning {
   background: var(--color-warning);
   box-shadow: 0 0 6px var(--color-warning);
 }
- 
+
 .status-dot--danger {
   background: var(--color-danger);
   box-shadow: 0 0 6px var(--color-danger);
 }
- 
+
 .status-dot--info {
   background: var(--color-info);
   box-shadow: 0 0 6px var(--color-info);
 }
- 
+
 .status-inline {
   display: inline-flex;
   align-items: center;
@@ -1778,7 +1780,7 @@ p {
   font-size: .8125rem;
   color: var(--color-text-secondary);
 }
- 
+
 /* --- Grupo de impressora (fila de impressão) --- */
 .printer-group {
   background: var(--color-surface);
@@ -1787,7 +1789,7 @@ p {
   overflow: hidden;
   margin-bottom: var(--space-5);
 }
- 
+
 .printer-group__header {
   display: flex;
   align-items: center;
@@ -1796,13 +1798,13 @@ p {
   background: var(--color-bg-elevated);
   border-bottom: 1px solid var(--color-border);
 }
- 
+
 .printer-group__name {
   font-weight: 600;
   font-size: .9375rem;
   color: var(--color-text-primary);
 }
- 
+
 .printer-group__meta {
   font-family: var(--font-mono);
   font-size: .75rem;
@@ -1810,7 +1812,7 @@ p {
   text-transform: uppercase;
   color: var(--color-text-tertiary);
 }
- 
+
 .printer-group__empty {
   padding: var(--space-6);
   text-align: center;
@@ -1820,7 +1822,7 @@ p {
   text-transform: uppercase;
   color: var(--color-text-tertiary);
 }
- 
+
 /* --- Linha de trabalho dentro do grupo --- */
 .job-row {
   display: grid;
@@ -1829,32 +1831,32 @@ p {
   gap: var(--space-4);
   padding: var(--space-4) var(--space-5);
 }
- 
+
 .job-row + .job-row {
   border-top: 1px solid var(--color-border);
 }
- 
+
 .job-row:hover {
   background: var(--color-surface-hover);
 }
- 
+
 .job-row__handle {
   color: var(--color-text-tertiary);
   cursor: grab;
   display: flex;
 }
- 
+
 .job-row__handle svg {
   width: 16px;
   height: 16px;
 }
- 
+
 .job-row__index {
   font-family: var(--font-mono);
   font-size: .8125rem;
   color: var(--color-text-tertiary);
 }
- 
+
 .job-material-chip {
   width: 40px;
   height: 40px;
@@ -1870,11 +1872,11 @@ p {
   text-transform: uppercase;
   flex-shrink: 0;
 }
- 
+
 .job-row__info {
   min-width: 0;
 }
- 
+
 .job-row__title {
   font-weight: 500;
   font-size: .9375rem;
@@ -1883,7 +1885,7 @@ p {
   overflow: hidden;
   text-overflow: ellipsis;
 }
- 
+
 .job-row__subtitle {
   font-size: .8125rem;
   color: var(--color-text-tertiary);
@@ -1892,7 +1894,7 @@ p {
   overflow: hidden;
   text-overflow: ellipsis;
 }
- 
+
 .job-row__color {
   font-family: var(--font-mono);
   font-size: .6875rem;
@@ -1901,19 +1903,19 @@ p {
   color: var(--color-text-secondary);
   text-align: right;
 }
- 
+
 .job-progress {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
- 
+
 .job-progress__row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
- 
+
 .progress-bar {
   flex: 1;
   height: 6px;
@@ -1921,43 +1923,43 @@ p {
   border-radius: var(--radius-full);
   overflow: hidden;
 }
- 
+
 .progress-bar__fill {
   height: 100%;
   background: linear-gradient(90deg, var(--color-accent), var(--color-accent-bright));
   border-radius: var(--radius-full);
 }
- 
+
 .job-progress__pct {
   font-family: var(--font-mono);
   font-size: .6875rem;
   color: var(--color-text-tertiary);
   flex-shrink: 0;
 }
- 
+
 .job-row__time {
   font-family: var(--font-mono);
   font-size: .75rem;
   color: var(--color-text-tertiary);
   text-align: right;
 }
- 
+
 .job-row__actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
- 
+
 .btn-icon--sm {
   font-size: 1rem;
   padding: var(--space-1);
 }
- 
+
 .btn-icon--danger:hover {
   color: var(--color-danger);
   background: var(--color-danger-dim);
 }
- 
+
 /* --- Badge de cargo com coroa (dono do espaço) --- */
 .role-badge {
   display: inline-flex;
@@ -1973,12 +1975,12 @@ p {
   background: var(--color-warning-dim);
   color: var(--color-warning);
 }
- 
+
 .role-badge svg {
   width: 12px;
   height: 12px;
 }
- 
+
 .title-crown {
   color: var(--color-warning);
   width: 22px;
@@ -1987,7 +1989,7 @@ p {
   vertical-align: middle;
   margin-left: var(--space-2);
 }
- 
+
 /* --- Cards de estatística simples (usuários) --- */
 .stat-simple-grid {
   display: grid;
@@ -1995,14 +1997,14 @@ p {
   gap: var(--space-5);
   margin-bottom: var(--space-5);
 }
- 
+
 .stat-simple {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   padding: var(--space-5);
 }
- 
+
 .stat-simple__label {
   font-family: var(--font-mono);
   font-size: .6875rem;
@@ -2011,18 +2013,18 @@ p {
   color: var(--color-text-tertiary);
   margin-bottom: var(--space-2);
 }
- 
+
 .stat-simple__value {
   font-family: var(--font-display);
   font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
 }
- 
+
 .table-toolbar {
   margin-bottom: var(--space-4);
 }
- 
+
 /* --- Subcard usado em Configurações ("Acesso ao espaço") --- */
 .settings-subcard {
   background: var(--color-bg-elevated);
@@ -2031,80 +2033,80 @@ p {
   padding: var(--space-5);
   margin-top: var(--space-5);
 }
- 
+
 .settings-subcard__head {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
- 
+
 .settings-subcard__head svg {
   width: 18px;
   height: 18px;
   color: var(--color-accent-bright);
 }
- 
+
 .settings-subcard__head h4 {
   font-size: .9375rem;
 }
- 
+
 .settings-subcard__desc {
   font-size: .8125rem;
   color: var(--color-text-tertiary);
   margin-bottom: var(--space-4);
 }
- 
+
 .form-textarea-counter {
   font-size: .75rem;
   color: var(--color-text-tertiary);
   text-align: right;
   margin-top: -6px;
 }
- 
+
 .settings-card__foot {
   display: flex;
   justify-content: flex-end;
   margin-top: var(--space-5);
 }
- 
+
 /* --- Responsividade dos novos componentes --- */
 @media (max-width: 1080px) {
   .stat-simple-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
- 
+
 @media (max-width: 900px) {
   .job-row {
     grid-template-columns: 18px 24px 40px minmax(140px, 1fr) 90px auto;
   }
- 
+
   .job-row__color,
   .job-row__time {
     display: none;
   }
 }
- 
+
 @media (max-width: 640px) {
   .queue-toolbar {
     flex-direction: column;
     align-items: stretch;
   }
- 
+
   .search-field input {
     min-width: 0;
     width: 100%;
   }
- 
+
   .stat-simple-grid {
     grid-template-columns: 1fr;
   }
- 
+
   .job-row {
     grid-template-columns: 24px 40px minmax(120px, 1fr) auto;
   }
- 
+
   .job-row__handle,
   .job-row__index {
     display: none;
@@ -2407,4 +2409,47 @@ p {
     right: var(--space-4);
     width: calc(100vw - 2rem);
   }
+}
+
+/* --- Notificações: item de convite (avatar + texto + "Ver Mais") --- */
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.notif-item__text {
+  flex: 1;
+  min-width: 0;
+  font-size: .875rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.notif-item__text strong {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.notif-item__link {
+  color: var(--color-accent-bright);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.notif-item__link:hover {
+  text-decoration: underline;
+}
+
+.notif-item__expired {
+  font-size: .8125rem;
+  color: var(--color-text-tertiary);
+}
+
+.notif-item__time {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  color: var(--color-text-tertiary);
 }

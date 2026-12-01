@@ -6,6 +6,54 @@
   <title>Usuários — PrintFlow</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="icon" type="image/png" href="assets/logo-icon.png">
+  <style>
+    /* Busca de usuário no modal "Convidar usuário" */
+    .invite-results {
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-md);
+      background: var(--color-bg-elevated);
+      margin-bottom: var(--space-3);
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .invite-result {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      padding: .65rem var(--space-3);
+      text-align: left;
+    }
+    .invite-result + .invite-result { border-top: 1px solid var(--color-border); }
+    .invite-result:hover { background: var(--color-surface-hover); }
+    .invite-result__name { color: var(--color-text-primary); font-weight: 500; font-size: .875rem; }
+    .invite-result__email { font-family: var(--font-mono); font-size: .75rem; color: var(--color-text-tertiary); }
+    .invite-empty { padding: var(--space-4); text-align: center; font-size: .875rem; color: var(--color-text-tertiary); }
+    .invite-selected {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-3);
+      margin-bottom: var(--space-3);
+      border: 1px solid var(--color-accent-border);
+      background: var(--color-accent-dim);
+      border-radius: var(--radius-md);
+    }
+    .invite-selected__info { flex: 1; min-width: 0; }
+    .invite-divider {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin: var(--space-5) 0;
+      font-family: var(--font-mono);
+      font-size: .6875rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--color-text-tertiary);
+    }
+    .invite-divider::before,
+    .invite-divider::after { content: ''; flex: 1; height: 1px; background: var(--color-border); }
+  </style>
 </head>
 <body>
 
@@ -185,13 +233,47 @@
         </button>
       </div>
       <div class="modal__body">
-        <p>Envie o link abaixo para quem você quer convidar. Quem abrir o link e confirmar entra no espaço como <strong style="color: var(--color-text-primary);">Maker</strong> (você pode mudar o cargo depois), sem precisar de código nem de senha.</p>
+        <p>Convide alguém que já usa o PrintFlow: a pessoa recebe uma notificação com o convite. Quem aceitar entra como <strong style="color: var(--color-text-primary);">Maker</strong> (você pode mudar o cargo depois).</p>
 
-        <div class="form-group" style="margin-top: var(--space-5); margin-bottom: 0;">
+        <div class="form-group" style="margin-top: var(--space-5); margin-bottom: var(--space-3);">
+          <label class="form-label" for="convidarBusca">Buscar usuário</label>
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input class="form-input" type="text" id="convidarBusca" placeholder="Nome ou e-mail completo" autocomplete="off">
+          </div>
+          <span class="form-hint">Digite pelo menos 3 letras do nome, ou o e-mail completo da pessoa.</span>
+        </div>
+
+        <div class="invite-results" id="convidarResultados" style="display:none;"></div>
+
+        <div class="invite-selected" id="convidarSelecionado" style="display:none;">
+          <span class="avatar avatar-sm" id="convidarSelecionadoAvatar">--</span>
+          <div class="invite-selected__info">
+            <div class="invite-result__name" id="convidarSelecionadoNome"></div>
+            <div class="invite-result__email" id="convidarSelecionadoEmail"></div>
+          </div>
+          <button type="button" class="btn-icon btn-icon--sm" id="convidarTrocar" aria-label="Escolher outro usuário" title="Escolher outro usuário">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" id="convidarEnviar" disabled style="opacity:.5; cursor:not-allowed;">
+          <i data-lucide="send"></i>
+          Enviar convite
+        </button>
+
+        <div class="invite-divider"><span>ou</span></div>
+
+        <button type="button" class="btn btn-outline btn-block" id="convidarGerarLink">
+          <i data-lucide="link"></i>
+          Gerar link de convite
+        </button>
+
+        <div class="form-group" id="convidarLinkGrupo" style="display:none; margin-top: var(--space-4); margin-bottom: 0;">
           <label class="form-label" for="convidarLink">Link de convite</label>
           <div class="input-group">
             <input class="form-input" type="text" id="convidarLink" readonly style="font-size: .8125rem;">
-            <button type="button" class="btn btn-outline" id="convidarCopiarLink" disabled>Copiar</button>
+            <button type="button" class="btn btn-outline" id="convidarCopiarLink">Copiar</button>
           </div>
           <span class="form-hint">Válido até <strong id="convidarExpira">—</strong>. Quem tiver o link consegue ingressar, então envie só a pessoas de confiança. A pessoa precisa estar logada (ou criar uma conta) para aceitar.</span>
         </div>
@@ -335,13 +417,26 @@
 
       carregarMembros();
 
-      /* ---------- Convidar usuário (link com token, gerado no banco) ---------- */
-      var URL_PUBLICA = 'https://viniiaguilherme.github.io/PrintFlow/';
+      /* ---------- Convidar usuário: busca (todos do PrintFlow) + notificação, ou link ---------- */
+      // Endereço público do site (definido em js/script.js; o texto abaixo é só reserva)
+      var BASE_SITE = (typeof URL_PUBLICA_SITE !== 'undefined') ? URL_PUBLICA_SITE : 'https://viniiaguilherme.github.io/PrintFlow/';
+
       var convidarBtn = document.getElementById('convidarBtn');
       var convidarOverlay = document.getElementById('convidarOverlay');
+      var convidarBusca = document.getElementById('convidarBusca');
+      var convidarResultados = document.getElementById('convidarResultados');
+      var convidarSelecionado = document.getElementById('convidarSelecionado');
+      var convidarEnviar = document.getElementById('convidarEnviar');
+      var convidarGerarLink = document.getElementById('convidarGerarLink');
+      var convidarLinkGrupo = document.getElementById('convidarLinkGrupo');
       var convidarLink = document.getElementById('convidarLink');
       var convidarExpira = document.getElementById('convidarExpira');
       var convidarCopiar = document.getElementById('convidarCopiarLink');
+
+      var usuarioEscolhido = null;  // { id, nome, email_mascarado }
+      var resultadosBusca = [];
+      var buscaTimer = null;
+      var buscaSeq = 0;             // descarta respostas antigas se a pessoa continuar digitando
 
       function copiarTexto(texto, mensagem) {
         function ok() { showToast('Copiado', mensagem); }
@@ -361,39 +456,148 @@
         }
       }
 
+      function atualizarBotaoEnviar() {
+        var ok = !!usuarioEscolhido;
+        convidarEnviar.disabled = !ok;
+        convidarEnviar.style.opacity = ok ? '' : '.5';
+        convidarEnviar.style.cursor = ok ? '' : 'not-allowed';
+      }
+
+      function limparSelecao() {
+        usuarioEscolhido = null;
+        convidarSelecionado.style.display = 'none';
+        atualizarBotaoEnviar();
+      }
+
+      function resetarConvite() {
+        clearTimeout(buscaTimer);
+        buscaSeq++;
+        convidarBusca.value = '';
+        convidarResultados.style.display = 'none';
+        convidarResultados.innerHTML = '';
+        resultadosBusca = [];
+        limparSelecao();
+        convidarLinkGrupo.style.display = 'none';
+        convidarLink.value = '';
+        convidarExpira.textContent = '—';
+      }
+
       function fecharConvite() { convidarOverlay.classList.remove('is-open'); }
 
+      function mostrarResultados(lista) {
+        resultadosBusca = lista || [];
+        convidarResultados.style.display = '';
+        if (!resultadosBusca.length) {
+          convidarResultados.innerHTML = '<div class="invite-empty">Nenhum usuário encontrado.</div>';
+          return;
+        }
+        convidarResultados.innerHTML = resultadosBusca.map(function (u, i) {
+          return '<button type="button" class="invite-result" data-i="' + i + '">' +
+            '<span class="avatar avatar-sm">' + escapeHtml(calcularIniciais(u.nome)) + '</span>' +
+            '<div><div class="invite-result__name">' + escapeHtml(u.nome) + '</div>' +
+            '<div class="invite-result__email">' + escapeHtml(u.email_mascarado || '') + '</div></div></button>';
+        }).join('');
+      }
+
+      function buscarUsuarios() {
+        var termo = convidarBusca.value.trim();
+        var seq = ++buscaSeq;
+
+        if (termo.length < 3) {
+          convidarResultados.style.display = 'none';
+          convidarResultados.innerHTML = '';
+          return;
+        }
+
+        supabaseClient.rpc('buscar_usuarios', { p_espaco_id: espacoId, p_termo: termo }).then(function (r) {
+          if (seq !== buscaSeq) return;
+          if (r.error) {
+            showToast('Erro', escapeHtml(r.error.message), 'error');
+            return;
+          }
+          mostrarResultados(r.data);
+        });
+      }
+
       if (convidarBtn) {
-        convidarBtn.addEventListener('click', async function () {
+        convidarBtn.addEventListener('click', function () {
           if (!espacoId) {
             showToast('Atenção', 'Nenhum espaço selecionado.', 'error');
             return;
           }
-
-          convidarLink.value = 'Gerando link...';
-          convidarExpira.textContent = '—';
-          convidarCopiar.disabled = true;
+          resetarConvite();
           convidarOverlay.classList.add('is-open');
           renderizarIconesLucide();
+          convidarBusca.focus();
+        });
 
-          // Cada vez que o modal abre, o banco cria um convite novo (RPC criar_convite)
-          var r = await supabaseClient.rpc('criar_convite', { p_espaco_id: espacoId });
-          if (r.error || !r.data) {
-            fecharConvite();
-            showToast('Erro', r.error ? r.error.message : 'Não foi possível gerar o convite.', 'error');
+        convidarBusca.addEventListener('input', function () {
+          limparSelecao();
+          clearTimeout(buscaTimer);
+          buscaTimer = setTimeout(buscarUsuarios, 300);
+        });
+
+        convidarResultados.addEventListener('click', function (event) {
+          var item = event.target.closest('.invite-result');
+          if (!item) return;
+          var u = resultadosBusca[Number(item.getAttribute('data-i'))];
+          if (!u) return;
+
+          usuarioEscolhido = u;
+          buscaSeq++; // ignora buscas ainda em andamento
+          convidarResultados.style.display = 'none';
+          convidarBusca.value = '';
+          document.getElementById('convidarSelecionadoAvatar').textContent = calcularIniciais(u.nome);
+          document.getElementById('convidarSelecionadoNome').textContent = u.nome;
+          document.getElementById('convidarSelecionadoEmail').textContent = u.email_mascarado || '';
+          convidarSelecionado.style.display = '';
+          atualizarBotaoEnviar();
+        });
+
+        document.getElementById('convidarTrocar').addEventListener('click', function () {
+          limparSelecao();
+          convidarBusca.focus();
+        });
+
+        convidarEnviar.addEventListener('click', async function () {
+          if (!usuarioEscolhido) return;
+          var alvo = usuarioEscolhido;
+
+          convidarEnviar.disabled = true;
+          var r = await supabaseClient.rpc('convidar_usuario', {
+            p_espaco_id: espacoId,
+            p_usuario_id: alvo.id
+          });
+
+          if (r.error) {
+            showToast('Erro', escapeHtml(r.error.message), 'error');
+            atualizarBotaoEnviar();
             return;
           }
 
-          // Sempre o endereço público (GitHub Pages), mesmo se você estiver testando
-          // localmente (127.0.0.1), pra o link funcionar para quem receber.
-          var url = new URL('espacos.html', URL_PUBLICA);
+          showToast('Convite enviado', escapeHtml(alvo.nome) + ' recebeu uma notificação com o convite.', 'success');
+          fecharConvite();
+        });
+
+        // Link (opção alternativa): só cria o convite quando a pessoa pedir
+        convidarGerarLink.addEventListener('click', async function () {
+          convidarGerarLink.disabled = true;
+          var r = await supabaseClient.rpc('criar_convite', { p_espaco_id: espacoId });
+          convidarGerarLink.disabled = false;
+
+          if (r.error || !r.data) {
+            showToast('Erro', r.error ? escapeHtml(r.error.message) : 'Não foi possível gerar o convite.', 'error');
+            return;
+          }
+
+          var url = new URL('espacos.html', BASE_SITE);
           url.searchParams.set('convite', r.data.token);
 
           convidarLink.value = url.toString();
           convidarExpira.textContent = new Date(r.data.expira_em).toLocaleString('pt-BR', {
             day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
           });
-          convidarCopiar.disabled = false;
+          convidarLinkGrupo.style.display = '';
         });
 
         convidarCopiar.addEventListener('click', function () {

@@ -648,15 +648,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
 });
 
+
 /* =========================================================================
-   15. NOTIFICAÇÕES (sino ao lado do avatar)
+   NOTIFICAÇÕES (sino ao lado do avatar)
    -------------------------------------------------------------------------
    Cria o sino à esquerda do avatar em qualquer página que tenha o avatar
-   (navbar simples ou topbar do dashboard). A lista está vazia por enquanto.
+   (navbar simples ou topbar do dashboard) e mostra as notificações do
+   usuário logado, vindas da RPC listar_notificacoes().
 
-   Para exibir notificações no futuro, basta chamar:
-     renderizarNotificacoes([{ titulo: '...', mensagem: '...', lida: false }]);
+   Hoje existe um tipo: 'convite' ("Fulano convidou você para um espaço.
+   Ver Mais"). O "Ver Mais" abre espacos.html?convite=TOKEN, que pergunta
+   se a pessoa quer entrar no espaço.
    ========================================================================= */
+
+// Endereço público do site (GitHub Pages): usado para montar o link do "Ver Mais"
+var URL_PUBLICA_SITE = 'https://viniiaguilherme.github.io/PrintFlow/';
+
+var notificacoesAssinatura = null; // evita redesenhar o painel se nada mudou
+
 function renderizarNotificacoes(lista) {
   var corpo = document.getElementById('notifLista');
   var ponto = document.querySelector('#notifButton .notif-dot');
@@ -667,6 +676,11 @@ function renderizarNotificacoes(lista) {
     var d = document.createElement('div');
     d.textContent = t == null ? '' : String(t);
     return d.innerHTML;
+  }
+
+  function fmtData(iso) {
+    if (!iso) return '';
+    return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
 
   if (!lista.length) {
@@ -680,12 +694,37 @@ function renderizarNotificacoes(lista) {
   }
 
   corpo.innerHTML = lista.map(function (n) {
+    var nome = n.remetente_nome || 'Alguém';
+    var acao;
+    if (n.valido && n.token) {
+      var href = URL_PUBLICA_SITE + 'espacos.html?convite=' + encodeURIComponent(n.token);
+      acao = '<a class="notif-item__link" href="' + esc(href) + '">Ver Mais</a>';
+    } else {
+      acao = '<span class="notif-item__expired">Convite expirado ou já utilizado.</span>';
+    }
     return '<div class="notif-item' + (n.lida ? '' : ' is-unread') + '">' +
-      '<div class="notif-item__title">' + esc(n.titulo) + '</div>' +
-      (n.mensagem ? '<div class="notif-item__msg">' + esc(n.mensagem) + '</div>' : '') +
+      '<span class="avatar avatar-sm">' + esc(calcularIniciais(nome)) + '</span>' +
+      '<div class="notif-item__text"><strong>' + esc(nome) + '</strong> convidou você para um espaço. ' + acao +
+        '<span class="notif-item__time">' + esc(fmtData(n.criada_em)) + '</span></div>' +
     '</div>';
   }).join('');
+
   if (ponto) ponto.style.display = lista.some(function (n) { return !n.lida; }) ? '' : 'none';
+}
+
+function carregarNotificacoes() {
+  if (typeof supabaseClient === 'undefined' || !document.getElementById('notifButton')) return Promise.resolve();
+
+  return supabaseClient.auth.getSession().then(function (s) {
+    if (!s.data.session) return; // deslogado (ex.: página inicial): nada a buscar
+    return supabaseClient.rpc('listar_notificacoes').then(function (r) {
+      if (r.error) return;
+      var assinatura = JSON.stringify(r.data || []);
+      if (assinatura === notificacoesAssinatura) return;
+      notificacoesAssinatura = assinatura;
+      renderizarNotificacoes(r.data || []);
+    });
+  });
 }
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -728,9 +767,19 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.dropdown__menu.is-open').forEach(function (m) {
       m.classList.remove('is-open');
     });
-    if (!aberto) menu.classList.add('is-open');
+    if (aberto) return;
+
+    menu.classList.add('is-open');
+
+    // Ao abrir, as não lidas passam a lidas no banco e o pontinho some
+    // (o destaque das novas continua até a próxima atualização da lista).
+    var ponto = btn.querySelector('.notif-dot');
+    if (ponto && ponto.style.display !== 'none') {
+      ponto.style.display = 'none';
+      supabaseClient.rpc('marcar_notificacoes_lidas').then(function () {});
+    }
   });
-  // Clicar dentro do painel não deve fechá-lo
+  // Clicar dentro do painel não deve fechá-lo (os links "Ver Mais" seguem normalmente)
   menu.addEventListener('click', function (event) { event.stopPropagation(); });
 
   // Na página inicial o avatar fica escondido até haver sessão: o sino acompanha
@@ -740,4 +789,11 @@ document.addEventListener('DOMContentLoaded', function () {
   }).observe(avatarWrap, { attributes: true, attributeFilter: ['style'] });
 
   renderizarNotificacoes([]);
+  carregarNotificacoes();
+
+  // Atualiza sozinho: a cada 30 s (aba visível) e quando a pessoa volta para a aba
+  setInterval(function () { if (!document.hidden) carregarNotificacoes(); }, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) carregarNotificacoes();
+  });
 });

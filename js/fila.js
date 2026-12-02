@@ -540,7 +540,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       var okErro = await confirmarAcao({
         titulo: 'Marcar erro na impressão',
-        mensagem: 'Marcar "' + nome + '" com erro? Um alerta será enviado, no campo de notificações, para ' + destino + '. A impressão fica parada até ser retomada ou devolvida à fila.',
+        mensagem: 'Marcar "' + nome + '" com erro? Um alerta será enviado, no campo de notificações e por e-mail, para ' + destino + '. A impressão fica parada até ser retomada ou devolvida à fila.',
         textoConfirmar: 'Marcar erro e enviar alerta',
         perigo: true
       });
@@ -568,7 +568,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (r.error) { showToast('Erro', esc(r.error.message), 'error'); return; }
     if (acao === 'erro') {
-      showToast('Alerta enviado', 'O erro em "' + esc(nome) + '" foi registrado e os responsáveis foram avisados.', 'success');
+      showToast('Alerta enviado', 'O erro em "' + esc(nome) + '" foi registrado e os responsáveis foram avisados por notificação e por e-mail.', 'success');
     }
     carregar();
   }

@@ -152,9 +152,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // Fila geral: "baixar", "enviar para impressora" e "excluir"
   function acoesFila(j) {
-    if (ehGestor) return baixarBtn(j) + btn(j, 'enviar', 'arrow-up', 'Enviar para impressora') + btn(j, 'remover', 'trash-2', 'Excluir', true);
-    // Maker: baixa qualquer arquivo, mas só remove a própria impressão
-    return baixarBtn(j) + (j.meu ? btn(j, 'remover', 'trash-2', 'Excluir', true) : '');
+    if (ehGestor) return baixarBtn(j) + btn(j, 'editar', 'pencil', 'Editar impressão') + btn(j, 'duplicar', 'copy', 'Duplicar impressão') + btn(j, 'enviar', 'arrow-up', 'Enviar para impressora') + btn(j, 'remover', 'trash-2', 'Excluir', true);
+    // Maker: baixa e duplica qualquer impressão, mas só edita e remove a própria
+    return baixarBtn(j) + (j.meu ? btn(j, 'editar', 'pencil', 'Editar impressão') : '') + btn(j, 'duplicar', 'copy', 'Duplicar impressão') + (j.meu ? btn(j, 'remover', 'trash-2', 'Excluir', true) : '');
   }
 
   // Dentro da impressora: controles de impressão
@@ -477,6 +477,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var r;
 
     if (acao === 'enviar') { abrirSelecao(job); return; }
+    if (acao === 'editar') { abrirEdicao(job); return; }
 
     if (acao === 'baixar') {
       if (!job || !job.arquivo_path) {
@@ -496,6 +497,14 @@ document.addEventListener('DOMContentLoaded', function () {
       link.click();
       link.remove();
       setTimeout(function () { URL.revokeObjectURL(urlArquivo); }, 1000);
+      return;
+    }
+
+    if (acao === 'duplicar') {
+      r = await supabaseClient.rpc('duplicar_impressao', { p_impressao_id: id });
+      if (r.error) { showToast('Erro', esc(r.error.message), 'error'); carregar(); return; }
+      showToast('Sucesso', '"' + esc(nome) + '" foi duplicada e está no fim da fila.', 'success');
+      carregar();
       return;
     }
 
@@ -654,6 +663,118 @@ document.addEventListener('DOMContentLoaded', function () {
   enviarOverlay.addEventListener('click', function (e) { if (e.target === enviarOverlay) fecharSelecao(); });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && enviarOverlay.classList.contains('is-open')) fecharSelecao();
+  });
+
+  /* ---------- Modal "Editar impressão" ----------
+     Edita nome, descrição e a cor de cada filamento. Tempo, peso e tipo do filamento
+     vêm do .3mf e não mudam. Permissões = as de excluir (o banco confere: editar_impressao). */
+  var editarEl = document.createElement('div');
+  editarEl.innerHTML =
+    '<div class="modal-overlay" id="editarOverlay"><div class="modal" style="max-width: 580px;">' +
+      '<div class="modal__head"><h3 class="modal__title">Editar impressão</h3>' +
+      '<button class="modal__close" type="button" id="editarClose" aria-label="Fechar"><i data-lucide="x"></i></button></div>' +
+      '<div class="modal__body"><form id="editarForm" autocomplete="off">' +
+        '<div class="form-group"><label class="form-label" for="editTitulo">Nome da peça</label>' +
+          '<input class="form-input" type="text" id="editTitulo" maxlength="80" required></div>' +
+        '<div class="form-group"><label class="form-label" for="editDescricao">Descrição</label>' +
+          '<textarea class="form-textarea" id="editDescricao" rows="2" maxlength="300" placeholder="Opcional"></textarea></div>' +
+        '<div class="form-group" style="margin-bottom:0;"><label class="form-label">Cor de cada filamento</label>' +
+          '<div class="fil-inputs" id="editFilInputs"></div>' +
+          '<span class="form-hint">O tempo e o filamento gasto vêm do arquivo .3mf e não mudam.</span></div>' +
+      '</form></div>' +
+      '<div class="modal__actions"><button type="button" class="btn btn-outline" id="editarCancelar">Cancelar</button>' +
+        '<button type="submit" form="editarForm" class="btn btn-primary" id="editarSubmit">Salvar</button></div>' +
+    '</div></div>';
+  document.body.appendChild(editarEl);
+  renderizarIconesLucide();
+
+  var editarOverlay = document.getElementById('editarOverlay');
+  var editarSubmit = document.getElementById('editarSubmit');
+  var editarAlvoId = null;
+  var salvandoEdicao = false;
+
+  function fecharEdicao() {
+    if (salvandoEdicao) return;
+    editarOverlay.classList.remove('is-open');
+    editarAlvoId = null;
+  }
+
+  function abrirEdicao(job) {
+    if (!job) return;
+    editarAlvoId = job.id;
+    document.getElementById('editTitulo').value = job.titulo || '';
+    document.getElementById('editDescricao').value = job.descricao || '';
+
+    // Um campo por filamento da impressão (preenchido por DOM, sem montar HTML com texto digitado)
+    var grade = document.getElementById('editFilInputs');
+    grade.innerHTML = '';
+    (Array.isArray(job.filamentos) ? job.filamentos : []).forEach(function (f) {
+      var col = document.createElement('div');
+      col.className = 'fil-inputs__col';
+      var label = document.createElement('label');
+      label.className = 'form-hint';
+      label.textContent = 'Filamento ' + f.slot + (f.tipo ? ' · ' + f.tipo : '');
+      var input = document.createElement('input');
+      input.className = 'form-input';
+      input.type = 'text';
+      input.maxLength = 30;
+      input.placeholder = '-';
+      input.setAttribute('data-slot', f.slot);
+      input.value = f.nome || '';
+      col.appendChild(label);
+      col.appendChild(input);
+      grade.appendChild(col);
+    });
+
+    editarOverlay.classList.add('is-open');
+    document.getElementById('editTitulo').focus();
+  }
+
+  document.getElementById('editarClose').addEventListener('click', fecharEdicao);
+  document.getElementById('editarCancelar').addEventListener('click', fecharEdicao);
+  editarOverlay.addEventListener('click', function (e) { if (e.target === editarOverlay) fecharEdicao(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && editarOverlay.classList.contains('is-open')) fecharEdicao();
+  });
+
+  document.getElementById('editarForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    if (editarAlvoId == null || salvandoEdicao) return;
+
+    var titulo = document.getElementById('editTitulo').value.trim();
+    if (!titulo) {
+      showToast('Atenção', 'Informe o nome da peça.', 'error');
+      return;
+    }
+
+    var cores = {};
+    document.querySelectorAll('#editFilInputs input[data-slot]').forEach(function (inp) {
+      cores[inp.getAttribute('data-slot')] = inp.value.trim();
+    });
+
+    salvandoEdicao = true;
+    editarSubmit.disabled = true;
+    editarSubmit.textContent = 'Salvando...';
+
+    var r = await supabaseClient.rpc('editar_impressao', {
+      p_impressao_id: editarAlvoId,
+      p_titulo: titulo,
+      p_descricao: document.getElementById('editDescricao').value.trim() || null,
+      p_cores: cores
+    });
+
+    salvandoEdicao = false;
+    editarSubmit.disabled = false;
+    editarSubmit.textContent = 'Salvar';
+
+    if (r.error) {
+      showToast('Erro', esc(r.error.message), 'error');
+      return;
+    }
+
+    fecharEdicao();
+    showToast('Sucesso', 'Impressão atualizada!', 'success');
+    carregar();
   });
 
   /* ---------- Modal "Nova impressão" (arquivo .3mf + 4 filamentos) ---------- */

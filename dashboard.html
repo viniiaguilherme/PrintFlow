@@ -14,6 +14,37 @@
       }
     }
 
+    /* Cinco cards de estatística na linha (Impressoras, Filas, Concluídas, Usuários, Filamento) */
+    @media (min-width: 1081px) {
+      .stats-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    /* Em telas médias (2 colunas), o card de filamento ocupa a linha inteira para não ficar sozinho pela metade */
+    @media (max-width: 1080px) and (min-width: 421px) {
+      .stats-grid > .card-stat--wide {
+        grid-column: 1 / -1;
+      }
+    }
+
+    /* Card de gasto de filamento: valor + filtro por período */
+    .card-stat__icon--filament {
+      background: var(--color-warning-dim);
+      color: var(--color-warning);
+    }
+
+    .filter-tabs--compact {
+      align-self: flex-start;
+      max-width: 100%;
+    }
+
+    .filter-tabs--compact .filter-tabs__btn {
+      padding: .35rem .55rem;
+      font-size: .625rem;
+      letter-spacing: .04em;
+    }
+
     /* Histórico de impressões dentro do card, com barra de rolagem própria */
     .hist-scroll {
       height: 260px;
@@ -227,89 +258,116 @@
         </div>
 
         <!-- Cards de estatística -->
-        <!-- Cards de estatística -->
-<div class="stats-grid">
+        <div class="stats-grid">
 
-  <div class="card card-stat">
-    <div class="card-stat__head">
-      <span class="card-stat__label">Impressoras</span>
-      <span class="card-stat__icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="4" y="9" width="16" height="7" rx="1.5"/>
-          <path d="M7 9V6a2 2 0 012-2h6a2 2 0 012 2v3"/>
-          <path d="M7 16v2a1 1 0 001 1h8a1 1 0 001-1v-2"/>
-        </svg>
-      </span>
-    </div>
+          <div class="card card-stat">
+            <div class="card-stat__head">
+              <span class="card-stat__label">Impressoras</span>
+              <span class="card-stat__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="9" width="16" height="7" rx="1.5"/>
+                  <path d="M7 9V6a2 2 0 012-2h6a2 2 0 012 2v3"/>
+                  <path d="M7 16v2a1 1 0 001 1h8a1 1 0 001-1v-2"/>
+                </svg>
+              </span>
+            </div>
 
-    <div class="card-stat__body">
-      <span class="card-stat__value" id="estatisticaImpressoras">0</span>
-      <span class="card-stat__hint">impressoras cadastradas</span>
-    </div>
-  </div>
-
-
-  <div class="card card-stat">
-    <div class="card-stat__head">
-      <span class="card-stat__label">Filas</span>
-      <span class="card-stat__icon card-stat__icon--info">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" y1="6" x2="20" y2="6"/>
-          <line x1="4" y1="12" x2="20" y2="12"/>
-          <line x1="4" y1="18" x2="14" y2="18"/>
-        </svg>
-      </span>
-    </div>
-
-    <div class="card-stat__body">
-      <span class="card-stat__value" id="estatisticaFilas">0</span>
-      <span class="card-stat__hint">trabalhos na fila</span>
-    </div>
-  </div>
+            <div class="card-stat__body">
+              <span class="card-stat__value" id="estatisticaImpressoras">0</span>
+              <span class="card-stat__hint">impressoras cadastradas</span>
+            </div>
+          </div>
 
 
-  <div class="card card-stat">
-    <div class="card-stat__head">
-      <span class="card-stat__label">Concluídas</span>
-      <span class="card-stat__icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
-          <path d="M22 4L12 14.01l-3-3"/>
-        </svg>
-      </span>
-    </div>
+          <div class="card card-stat">
+            <div class="card-stat__head">
+              <span class="card-stat__label">Filas</span>
+              <span class="card-stat__icon card-stat__icon--info">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="6" x2="20" y2="6"/>
+                  <line x1="4" y1="12" x2="20" y2="12"/>
+                  <line x1="4" y1="18" x2="14" y2="18"/>
+                </svg>
+              </span>
+            </div>
 
-    <div class="card-stat__body">
-      <span class="card-stat__value" id="estatisticaConcluidas">0</span>
-      <span class="card-stat__hint">impressões concluídas</span>
-    </div>
-  </div>
+            <div class="card-stat__body">
+              <span class="card-stat__value" id="estatisticaFilas">0</span>
+              <span class="card-stat__hint">trabalhos na fila</span>
+            </div>
+          </div>
 
 
-  <div class="card card-stat">
-    <div class="card-stat__head">
-      <span class="card-stat__label">Usuários</span>
-      <span class="card-stat__icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
-          <circle cx="9" cy="7" r="4"/>
-          <path d="M23 21v-2a4 4 0 00-3-3.87"/>
-          <path d="M16 3.13a4 4 0 010 7.75"/>
-        </svg>
-      </span>
-    </div>
+          <div class="card card-stat">
+            <div class="card-stat__head">
+              <span class="card-stat__label">Concluídas</span>
+              <span class="card-stat__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
+                  <path d="M22 4L12 14.01l-3-3"/>
+                </svg>
+              </span>
+            </div>
 
-    <div class="card-stat__body">
-      <span class="card-stat__value" id="estatisticaUsuarios">0</span>
-      <span class="card-stat__hint">usuários cadastrados</span>
-    </div>
-  </div>
+            <div class="card-stat__body">
+              <span class="card-stat__value" id="estatisticaConcluidas">0</span>
+              <span class="card-stat__hint">impressões concluídas</span>
+            </div>
+          </div>
 
-</div>
+
+          <div class="card card-stat">
+            <div class="card-stat__head">
+              <span class="card-stat__label">Usuários</span>
+              <span class="card-stat__icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M23 21v-2a4 4 0 00-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 010 7.75"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="card-stat__body">
+              <span class="card-stat__value" id="estatisticaUsuarios">0</span>
+              <span class="card-stat__hint">usuários cadastrados</span>
+            </div>
+          </div>
+
+
+          <!-- Gasto de filamento: soma das impressões concluídas, filtrável por período -->
+          <div class="card card-stat card-stat--wide">
+            <div class="card-stat__head">
+              <span class="card-stat__label">Filamento</span>
+              <span class="card-stat__icon card-stat__icon--filament">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <circle cx="12" cy="12" r="3"/>
+                  <path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>
+                </svg>
+              </span>
+            </div>
+
+            <div class="card-stat__body">
+              <span class="card-stat__value" id="estatisticaFilamento">0 g</span>
+              <span class="card-stat__hint" id="estatisticaFilamentoHint">gasto no total</span>
+            </div>
+
+            <div class="filter-tabs filter-tabs--compact" id="filamentoFiltro" role="group" aria-label="Período do gasto de filamento">
+              <button type="button" class="filter-tabs__btn" data-periodo="dia">Dia</button>
+              <button type="button" class="filter-tabs__btn" data-periodo="semana">Semana</button>
+              <button type="button" class="filter-tabs__btn" data-periodo="mes">Mês</button>
+              <button type="button" class="filter-tabs__btn is-active" data-periodo="total">Total</button>
+            </div>
+          </div>
+
+        </div>
 
         <!-- Áreas de gráfico (vazias, apenas estrutura visual) -->
         <div class="charts-grid">
@@ -464,6 +522,62 @@
           });
         });
       }
+    });
+  </script>
+  <script>
+    // Card "Filamento": gasto total (soma das impressões concluídas) filtrável por Dia / Semana / Mês / Total.
+    // O banco devolve os quatro valores de uma vez (RPC gasto_filamento_espaco), então trocar o filtro é instantâneo.
+    document.addEventListener('DOMContentLoaded', function () {
+      var espacoId = new URLSearchParams(window.location.search).get('espaco_id');
+      var valorEl = document.getElementById('estatisticaFilamento');
+      var hintEl = document.getElementById('estatisticaFilamentoHint');
+      var filtro = document.getElementById('filamentoFiltro');
+      if (!espacoId || !valorEl || !filtro) return;
+
+      var HINTS = {
+        dia: 'gasto hoje',
+        semana: 'gasto nos últimos 7 dias',
+        mes: 'gasto nos últimos 30 dias',
+        total: 'gasto no total'
+      };
+
+      var gastos = null;        // { dia, semana, mes, total } em gramas
+      var periodo = 'total';
+
+      function fmtFilamento(g) {
+        g = Number(g) || 0;
+        var opcoes = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+        return g >= 1000
+          ? (g / 1000).toLocaleString('pt-BR', opcoes) + ' kg'
+          : g.toLocaleString('pt-BR', opcoes) + ' g';
+      }
+
+      function atualizar() {
+        valorEl.textContent = gastos ? fmtFilamento(gastos[periodo]) : '—';
+        hintEl.textContent = HINTS[periodo];
+        filtro.querySelectorAll('.filter-tabs__btn').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-periodo') === periodo);
+        });
+      }
+
+      filtro.addEventListener('click', function (event) {
+        var btn = event.target.closest('.filter-tabs__btn');
+        if (!btn) return;
+        periodo = btn.getAttribute('data-periodo');
+        atualizar();
+      });
+
+      atualizar();
+
+      supabaseClient.rpc('gasto_filamento_espaco', { p_espaco_id: espacoId }).then(function (r) {
+        if (r.error || !r.data) {
+          console.error('Erro ao buscar o gasto de filamento:', r.error);
+          valorEl.textContent = '—';
+          return;
+        }
+        gastos = r.data;
+        atualizar();
+      });
     });
   </script>
   <script>

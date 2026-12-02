@@ -152,6 +152,19 @@
                   </div>
                 </div>
 
+                <!-- Senha atual: visível para qualquer dono do espaço -->
+                <div class="form-group">
+                  <label class="form-label" for="spaceSenhaAtual">Senha atual</label>
+                  <div class="input-group">
+                    <input class="form-input" type="password" id="spaceSenhaAtual" readonly placeholder="Carregando..." autocomplete="off" style="font-family: var(--font-mono); color: var(--color-text-secondary);">
+                    <button type="button" class="btn-icon" data-toggle-senha="spaceSenhaAtual" aria-label="Mostrar senha">
+                      <i data-lucide="eye" class="icone-senha-mostrar"></i><i data-lucide="eye-off" class="icone-senha-ocultar" style="display:none;"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline" id="copySenhaBtn" disabled>Copiar</button>
+                  </div>
+                  <span class="form-hint" id="spaceSenhaAtualHint">Só os donos do espaço veem a senha.</span>
+                </div>
+
                 <div class="form-group" style="margin-bottom: 0;">
                   <label class="form-label" for="spaceSenha">Nova senha do espaço</label>
                   <div class="input-group">
@@ -254,10 +267,48 @@
       var codigoInput = document.getElementById('spaceCodigo');
       var senhaHint = document.getElementById('spaceSenhaHint');
       var senhaInput = document.getElementById('spaceSenha');
+      var senhaAtualInput = document.getElementById('spaceSenhaAtual');
+      var senhaAtualHint = document.getElementById('spaceSenhaAtualHint');
+      var copySenhaBtn = document.getElementById('copySenhaBtn');
       var zonaPerigo = document.getElementById('zonaPerigo');
       var ehDono = false;
       var ehPrincipal = false;
       var nomeSalvo = ''; // nome atual do espaço no banco (usado na confirmação de exclusão)
+
+      /* ---------- Senha atual (visível para donos) ----------
+         O banco guarda a senha cifrada (a chave fica no Vault do Supabase) e só
+         devolve o texto para donos do espaço, via RPC ver_senha_espaco.
+         Espaços com senha definida antes deste recurso não têm a versão cifrada:
+         o dono precisa definir uma nova senha uma vez para poder vê-la aqui. */
+      function carregarSenhaAtual(dados) {
+        senhaAtualInput.value = '';
+        copySenhaBtn.disabled = true;
+
+        if (!dados.tem_senha) {
+          senhaAtualInput.placeholder = 'Este espaço não tem senha';
+          senhaAtualHint.textContent = 'Defina uma nova senha abaixo para exigi-la de quem for ingressar.';
+          return;
+        }
+
+        if (!dados.senha_visivel) {
+          senhaAtualInput.placeholder = 'Não disponível';
+          senhaAtualHint.textContent = 'Esta senha foi definida antes deste recurso e não pode ser exibida. Defina uma nova senha abaixo para poder vê-la aqui.';
+          return;
+        }
+
+        senhaAtualInput.placeholder = 'Carregando...';
+        supabaseClient.rpc('ver_senha_espaco', { p_espaco_id: espacoId }).then(function (r) {
+          if (r.error) {
+            senhaAtualInput.placeholder = 'Não foi possível carregar';
+            showToast('Erro', 'Não foi possível carregar a senha atual.', 'error');
+            return;
+          }
+          senhaAtualInput.value = r.data || '';
+          senhaAtualInput.placeholder = r.data ? '' : 'Não disponível';
+          copySenhaBtn.disabled = !r.data;
+          senhaAtualHint.textContent = 'Só os donos do espaço veem a senha. Compartilhe só com pessoas de confiança.';
+        });
+      }
 
       function carregarEspaco() {
         supabaseClient.rpc('detalhes_espaco', { p_espaco_id: espacoId }).then(function (resultado) {
@@ -304,6 +355,8 @@
 
           // Só o dono principal pode excluir o espaço
           zonaPerigo.style.display = ehPrincipal ? '' : 'none';
+
+          carregarSenhaAtual(dados);
         });
       }
 
@@ -322,6 +375,31 @@
             navigator.clipboard.writeText(codigoInput.value).catch(function () {});
           }
           showToast('Copiado', 'Código de convite copiado para a área de transferência.');
+        });
+      }
+
+      if (copySenhaBtn) {
+        copySenhaBtn.addEventListener('click', function () {
+          var texto = senhaAtualInput.value;
+          if (!texto) return;
+
+          function ok() { showToast('Copiado', 'Senha do espaço copiada para a área de transferência.'); }
+          function fallback() {
+            // Alguns navegadores bloqueiam o clipboard fora de HTTPS
+            var tmp = document.createElement('textarea');
+            tmp.value = texto;
+            document.body.appendChild(tmp);
+            tmp.select();
+            try { document.execCommand('copy'); ok(); }
+            catch (e) { showToast('Erro', 'Não foi possível copiar. Mostre a senha e copie manualmente.', 'error'); }
+            tmp.remove();
+          }
+
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(texto).then(ok).catch(fallback);
+          } else {
+            fallback();
+          }
         });
       }
 

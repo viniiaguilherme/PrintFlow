@@ -121,9 +121,75 @@
           </form>
         </div>
 
+        <!-- Zona de perigo: excluir a conta -->
+        <div class="card" style="border-color: rgba(255, 93, 108, .35);">
+          <div class="settings-subcard__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-danger);"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <h4 style="color: var(--color-danger);">Zona de perigo</h4>
+          </div>
+          <p class="settings-subcard__desc" style="margin-bottom: var(--space-4);">Excluir a conta apaga para sempre o seu login e o seu perfil, e remove você de todos os espaços. Essa ação não pode ser desfeita.</p>
+
+          <!-- Aparece quando a pessoa é dono principal de algum espaço -->
+          <div class="alert alert-warning" id="excluirContaAviso" style="display:none; margin-bottom: var(--space-4);">
+            <i data-lucide="crown"></i>
+            <div id="excluirContaAvisoTexto"></div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="button" class="btn btn-danger" id="excluirContaBtn">
+              <i data-lucide="trash-2"></i>
+              Excluir conta
+            </button>
+          </div>
+        </div>
+
       </div>
     </div>
   </main>
+
+  <!-- =====================================================
+       MODAL — EXCLUIR CONTA
+       Pede a senha atual (confirma que é a própria pessoa) antes de excluir.
+  ====================================================== -->
+  <div class="modal-overlay" id="excluirContaOverlay">
+    <div class="modal">
+      <div class="modal__head">
+        <h3 class="modal__title">Excluir conta</h3>
+        <button class="modal__close" type="button" id="excluirContaClose" aria-label="Fechar">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p>Você está prestes a excluir sua conta <strong id="excluirContaEmail" style="color: var(--color-text-primary);"></strong>. O que acontece:</p>
+        <ul style="margin-top: var(--space-3); padding-left: 1.25rem; list-style: disc; font-size: .875rem; color: var(--color-text-secondary); display:flex; flex-direction:column; gap: var(--space-2);">
+          <li>Seu login e seu perfil são apagados para sempre.</li>
+          <li>Você sai de todos os espaços.</li>
+          <li>As impressões que você enviou continuam no histórico dos espaços, sem o seu nome.</li>
+        </ul>
+
+        <div class="alert alert-danger" id="excluirContaErro" style="display:none; margin-top: var(--space-4);">
+          <i data-lucide="alert-triangle"></i>
+          <div id="excluirContaErroTexto"></div>
+        </div>
+
+        <form id="excluirContaForm" style="margin-top: var(--space-5);" autocomplete="off">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="excluirContaSenha">Para confirmar, digite sua senha</label>
+            <div class="input-group">
+              <input class="form-input" type="password" id="excluirContaSenha" autocomplete="current-password" placeholder="••••••••">
+              <button type="button" class="btn-icon" data-toggle-senha="excluirContaSenha" aria-label="Mostrar senha">
+                <i data-lucide="eye" class="icone-senha-mostrar"></i><i data-lucide="eye-off" class="icone-senha-ocultar" style="display:none;"></i>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn-outline" id="excluirContaCancelar">Cancelar</button>
+        <button type="submit" form="excluirContaForm" class="btn btn-danger" id="excluirContaConfirmar" disabled style="opacity:.5; cursor:not-allowed;">Excluir minha conta</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Pilha de notificações toast -->
   <div class="toast-stack" id="toastStack"></div>
@@ -145,12 +211,14 @@
       var membroDesdeInput = document.getElementById('perfilMembroDesde');
 
       var usuarioId = null;
+      var emailAtual = null;
 
       function carregarPerfil() {
         supabaseClient.auth.getUser().then(function (resultado) {
           var usuarioAuth = resultado.data.user;
           if (!usuarioAuth) return;
           usuarioId = usuarioAuth.id;
+          emailAtual = usuarioAuth.email;
 
           supabaseClient
             .from('usuarios')
@@ -239,6 +307,116 @@
           senhaForm.reset();
         });
       }
+
+      /* ---------- Excluir conta ----------
+         1) Aviso: se a pessoa é dono principal de algum espaço, o botão fica bloqueado
+            (o banco também recusa: excluir_conta).
+         2) Confirmação com a senha atual: refaz o login só para provar que é a própria
+            pessoa, e então chama a RPC excluir_conta. */
+      var excluirBtn = document.getElementById('excluirContaBtn');
+      var excluirOverlay = document.getElementById('excluirContaOverlay');
+      var excluirForm = document.getElementById('excluirContaForm');
+      var excluirSenha = document.getElementById('excluirContaSenha');
+      var excluirConfirmar = document.getElementById('excluirContaConfirmar');
+      var excluirErro = document.getElementById('excluirContaErro');
+      var excluirErroTexto = document.getElementById('excluirContaErroTexto');
+      var excluirAviso = document.getElementById('excluirContaAviso');
+      var excluindo = false;
+
+      function mostrarErroExclusao(mensagem) {
+        excluirErroTexto.textContent = mensagem;
+        excluirErro.style.display = mensagem ? '' : 'none';
+      }
+
+      function atualizarBotaoConfirmar() {
+        var ok = excluirSenha.value.length > 0 && !excluindo;
+        excluirConfirmar.disabled = !ok;
+        excluirConfirmar.style.opacity = ok ? '' : '.5';
+        excluirConfirmar.style.cursor = ok ? '' : 'not-allowed';
+      }
+
+      // Espaços em que a pessoa é dono principal (impedem a exclusão da conta)
+      supabaseClient.rpc('meus_espacos').then(function (r) {
+        if (r.error || !Array.isArray(r.data)) return;
+        var principais = r.data.filter(function (e) { return e.principal; });
+        if (!principais.length) return;
+
+        var nomes = principais.map(function (e) { return '"' + e.nome + '"'; }).join(', ');
+        document.getElementById('excluirContaAvisoTexto').textContent =
+          'Você é o dono principal de ' + nomes + '. Antes de excluir a conta, passe a coroa para outro dono (em Usuários) ou exclua ' +
+          (principais.length > 1 ? 'esses espaços' : 'esse espaço') + ' (em Configurações).';
+        excluirAviso.style.display = '';
+        excluirBtn.disabled = true;
+        excluirBtn.style.opacity = '.5';
+        excluirBtn.style.cursor = 'not-allowed';
+        renderizarIconesLucide();
+      });
+
+      function abrirModalExcluirConta() {
+        if (excluirBtn.disabled) return;
+        document.getElementById('excluirContaEmail').textContent = emailAtual || '';
+        excluirForm.reset();
+        mostrarErroExclusao('');
+        atualizarBotaoConfirmar();
+        excluirOverlay.classList.add('is-open');
+        excluirSenha.focus();
+      }
+
+      function fecharModalExcluirConta() {
+        if (excluindo) return;
+        excluirOverlay.classList.remove('is-open');
+        excluirForm.reset();
+        mostrarErroExclusao('');
+        atualizarBotaoConfirmar();
+      }
+
+      excluirBtn.addEventListener('click', abrirModalExcluirConta);
+      document.getElementById('excluirContaClose').addEventListener('click', fecharModalExcluirConta);
+      document.getElementById('excluirContaCancelar').addEventListener('click', fecharModalExcluirConta);
+      excluirOverlay.addEventListener('click', function (e) {
+        if (e.target === excluirOverlay) fecharModalExcluirConta();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && excluirOverlay.classList.contains('is-open')) fecharModalExcluirConta();
+      });
+      excluirSenha.addEventListener('input', atualizarBotaoConfirmar);
+
+      excluirForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (excluindo || !excluirSenha.value || !emailAtual) return;
+
+        excluindo = true;
+        atualizarBotaoConfirmar();
+        excluirConfirmar.textContent = 'Excluindo...';
+        mostrarErroExclusao('');
+
+        // 1) Prova que é a própria pessoa: refaz o login com a senha digitada
+        var login = await supabaseClient.auth.signInWithPassword({ email: emailAtual, password: excluirSenha.value });
+        if (login.error) {
+          excluindo = false;
+          excluirConfirmar.textContent = 'Excluir minha conta';
+          atualizarBotaoConfirmar();
+          mostrarErroExclusao('Senha incorreta. Confira e tente de novo.');
+          excluirSenha.focus();
+          return;
+        }
+
+        // 2) Exclui (o banco confere de novo se ela não é dono principal de algum espaço)
+        var resultado = await supabaseClient.rpc('excluir_conta');
+        if (resultado.error) {
+          excluindo = false;
+          excluirConfirmar.textContent = 'Excluir minha conta';
+          atualizarBotaoConfirmar();
+          mostrarErroExclusao(resultado.error.message);
+          return;
+        }
+
+        // 3) Conta apagada: encerra a sessão local e volta para a página inicial
+        try { await supabaseClient.auth.signOut(); } catch (e) {}
+        excluirOverlay.classList.remove('is-open');
+        showToast('Conta excluída', 'Sua conta foi excluída. Até a próxima!', 'success');
+        setTimeout(function () { window.location.href = 'index.html'; }, 1500);
+      });
     });
   </script>
 </body>

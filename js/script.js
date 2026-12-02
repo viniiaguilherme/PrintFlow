@@ -179,44 +179,111 @@ function adaptSidebarForRole(user) {
   }
 }
 
+async function carregarPerfilUsuarioReal(authUser) {
+  if (!authUser) return null;
+  var nomeReal = authUser.user_metadata?.nome || authUser.user_metadata?.full_name || '';
+  var criadoEm = authUser.created_at || null;
+
+  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      const { data: usuarioRow, error } = await supabaseClient
+        .from('usuarios')
+        .select('nome, criado_em')
+        .eq('id', authUser.id)
+        .single();
+      if (!error && usuarioRow) {
+        if (usuarioRow.nome) nomeReal = usuarioRow.nome;
+        if (usuarioRow.criado_em) criadoEm = usuarioRow.criado_em;
+      }
+    } catch (e) {
+      console.warn('Erro ao consultar tabela usuarios:', e);
+    }
+  }
+
+  if (!nomeReal) {
+    nomeReal = authUser.email ? authUser.email.split('@')[0] : 'Usuário';
+  }
+
+  return {
+    id: authUser.id,
+    nome: nomeReal,
+    email: authUser.email,
+    criado_em: criadoEm,
+    role: authUser.user_metadata?.role || 'MAKER'
+  };
+}
+
+async function obterEspacoAtivoSupabase() {
+  var paramEspaco = new URLSearchParams(window.location.search).get('espaco_id');
+  if (paramEspaco) return paramEspaco;
+
+  var joined = getJoinedSpace();
+  if (joined && joined.id && typeof joined.id === 'string' && joined.id.length > 8) {
+    return joined.id;
+  }
+
+  if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+    try {
+      const res = await supabaseClient.rpc('meus_espacos');
+      if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+        var espaco = res.data[0];
+        setJoinedSpace({
+          id: espaco.id,
+          codigo: espaco.codigo,
+          nome: espaco.nome,
+          cargo: espaco.cargo,
+          principal: espaco.principal
+        });
+        return espaco.id;
+      }
+    } catch (e) {
+      console.warn('Erro ao buscar meus_espacos:', e);
+    }
+  }
+  return joined ? joined.id : null;
+}
+
 async function checkPageAuthentication() {
   const currentPath = window.location.pathname.toLowerCase();
   const isPublic = isPublicPath(currentPath);
   const token = getToken();
 
+  // Sincroniza primeiro com a sessão real do Supabase Auth
+  if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
+    try {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) {
+        const perfilReal = await carregarPerfilUsuarioReal(session.user);
+        const userObj = Object.assign({}, perfilReal, {
+          token: session.access_token
+        });
+        setAuthSession(userObj.token, userObj);
+
+        if (currentPath.endsWith('login') || currentPath.endsWith('login.html')) {
+          window.location.href = 'espacos.html';
+          return;
+        }
+
+        if (!isPublic) {
+          // Garante que há espaço ativo salvo quando o usuário pertence a espaços reais no banco
+          await obterEspacoAtivoSupabase();
+          updateUserUI(userObj);
+          adaptSidebarForRole(userObj);
+        }
+        return;
+      }
+    } catch (err) {
+      console.warn('Verificação de sessão Supabase:', err);
+    }
+  }
+
   if (!isPublic) {
-    if (!token && !getStoredUser()) {
+    const savedUser = getStoredUser();
+    if (!token && !savedUser) {
       window.location.href = 'login.html';
       return;
     }
 
-    // Se temos cliente Supabase disponível, sincroniza sessão
-    if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-      try {
-        const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session && session.user) {
-          const userObj = {
-            id: session.user.id,
-            nome: session.user.user_metadata?.full_name || session.user.email.split('@')[0],
-            email: session.user.email,
-            role: session.user.user_metadata?.role || (getStoredUser()?.role || 'MAKER'),
-            token: session.access_token
-          };
-          setAuthSession(userObj.token, userObj);
-          const allowed = checkRolePermissions(userObj, currentPath);
-          if (allowed) {
-            updateUserUI(userObj);
-            adaptSidebarForRole(userObj);
-          }
-          return;
-        }
-      } catch (err) {
-        console.warn('Verificação de sessão Supabase:', err);
-      }
-    }
-
-    // Sessão local (usuário salvo em localStorage)
-    const savedUser = getStoredUser();
     if (savedUser) {
       const allowed = checkRolePermissions(savedUser, currentPath);
       if (allowed) {
@@ -228,7 +295,6 @@ async function checkPageAuthentication() {
       window.location.href = 'login.html';
     }
   } else if (currentPath.endsWith('login') || currentPath.endsWith('login.html')) {
-    // Páginas de login: se já estiver logado, redireciona para a tela de espaços
     if (token || getStoredUser()) {
       window.location.href = 'espacos.html';
     }
@@ -237,10 +303,12 @@ async function checkPageAuthentication() {
 
 function updateUserUI(user) {
   if (!user) return;
-  const initials = getInitials(user.nome || user.email || 'U');
+  const displayName = user.nome || user.username || (user.email ? user.email.split('@')[0] : 'Usuário');
+  const initials = calcularIniciais(displayName) || getInitials(displayName);
   document.querySelectorAll('.avatar').forEach(el => {
+    if (el.id === 'perfilAvatar') return;
     el.textContent = initials;
-    el.title = (user.nome || user.email) + (user.cargo || user.perfil ? ' (' + (user.cargo || user.perfil) + ')' : '');
+    el.title = displayName + (user.email ? ' (' + user.email + ')' : '');
   });
 
   const avatarMenu = document.getElementById('avatarMenu');
@@ -265,15 +333,43 @@ function updateUserUI(user) {
   // Atualiza nome de saudação e estatísticas exclusivas do usuário logado no dashboard
   const userGreeting = document.getElementById('userGreetingName');
   if (userGreeting) {
-    userGreeting.textContent = user.nome || user.username || (user.email ? user.email.split('@')[0] : 'Usuário');
+    userGreeting.textContent = displayName;
   }
+
+  const trackingUserName = document.getElementById('trackingUserName');
+  if (trackingUserName) {
+    trackingUserName.textContent = displayName;
+  }
+
+  const makerInput = document.getElementById('jobMaker');
+  if (makerInput && (!makerInput.value || makerInput.value === 'Mariana Santos')) {
+    makerInput.value = displayName;
+  }
+
   carregarEstatisticasUsuarioLogado(user);
 }
 
 /* =========================================================================
-   ESTATÍSTICAS PESSOAIS DO USUÁRIO LOGADO
+   ESTATÍSTICAS PESSOAIS REAIS DO USUÁRIO LOGADO
    ========================================================================= */
-function carregarEstatisticasUsuarioLogado(user) {
+function formatarMinutosPainel(minutos) {
+  minutos = Math.round(Number(minutos) || 0);
+  if (minutos <= 0) return '0m';
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  return (h > 0 ? h + 'h ' : '') + (m > 0 || h === 0 ? m + 'm' : '');
+}
+
+function formatarFilamentoPainel(gramas) {
+  gramas = Number(gramas) || 0;
+  if (gramas <= 0) return '0 g';
+  if (gramas >= 1000) {
+    return (gramas / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' kg';
+  }
+  return (Number.isInteger(gramas) ? String(gramas) : gramas.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 })) + ' g';
+}
+
+async function carregarEstatisticasUsuarioLogado(user) {
   const activeEl = document.getElementById('userStatActive');
   const completedEl = document.getElementById('userStatCompleted');
   const hoursEl = document.getElementById('userStatHours');
@@ -289,80 +385,111 @@ function carregarEstatisticasUsuarioLogado(user) {
     greetingEl.textContent = userName;
   }
 
-  // Chave específica do usuário no localStorage
-  const userKey = 'printflow_user_stats_' + (currentUser?.id || userName.toLowerCase().replace(/\s+/g, '_'));
-  let stats = null;
+  if (!activeEl && !completedEl && !hoursEl && !filamentEl) return;
+
+  // Inicia zerado até os dados reais do banco chegarem
+  let ativos = 0;
+  let concluidas = 0;
+  let minutos = 0;
+  let gramas = 0;
+
+  function aplicarContadores() {
+    if (activeEl) activeEl.textContent = ativos;
+    if (completedEl) completedEl.textContent = concluidas;
+    if (hoursEl) hoursEl.textContent = formatarMinutosPainel(minutos);
+    if (filamentEl) filamentEl.textContent = formatarFilamentoPainel(gramas);
+  }
+  aplicarContadores();
+
+  if (typeof supabaseClient === 'undefined' || !supabaseClient || !currentUser) return;
+
   try {
-    const raw = localStorage.getItem(userKey);
-    if (raw) stats = JSON.parse(raw);
-  } catch (e) {}
+    const espacosRes = await supabaseClient.rpc('meus_espacos');
+    if (!espacosRes.error && Array.isArray(espacosRes.data) && espacosRes.data.length > 0) {
+      const espacoParam = new URLSearchParams(window.location.search).get('espaco_id');
+      const espacosAlvo = espacoParam
+        ? espacosRes.data.filter(function (e) { return String(e.id) === String(espacoParam); })
+        : espacosRes.data;
 
-  if (!stats) {
-    // Estatísticas iniciais pessoais do usuário
-    stats = {
-      active: 1,
-      completed: 3,
-      minutes: 265, // 4h 25m
-      filamentGrams: 145
-    };
-    try {
-      localStorage.setItem(userKey, JSON.stringify(stats));
-    } catch(e) {}
-  }
+      const resultados = await Promise.all(espacosAlvo.map(function (esp) {
+        return Promise.all([
+          supabaseClient.rpc('listar_impressoes', { p_espaco_id: esp.id }),
+          supabaseClient.rpc('estatisticas_usuarios_espaco', { p_espaco_id: esp.id })
+        ]);
+      }));
 
-  if (activeEl) activeEl.textContent = stats.active;
-  if (completedEl) completedEl.textContent = stats.completed;
-  if (hoursEl) {
-    const h = Math.floor(stats.minutes / 60);
-    const m = stats.minutes % 60;
-    hoursEl.textContent = (h > 0 ? h + 'h ' : '') + m + 'm';
-  }
-  if (filamentEl) filamentEl.textContent = stats.filamentGrams + 'g';
+      let encontrouStats = false;
+      resultados.forEach(function (par) {
+        const impRes = par[0];
+        const statsRes = par[1];
 
-  // Se Supabase estiver conectado, sincroniza em tempo real com histórico do usuário
-  if (typeof supabaseClient !== 'undefined' && supabaseClient && currentUser) {
-    supabaseClient
-      .from('historico_impressoes')
-      .select('*')
-      .then(function (res) {
-        if (res && Array.isArray(res.data) && res.data.length > 0) {
-          const userPrints = res.data.filter(function (item) {
-            return (item.usuario_id && item.usuario_id === currentUser.id) ||
-                   (item.usuario_nome && item.usuario_nome.toLowerCase().includes(userName.toLowerCase())) ||
-                   (item.usuario_email && item.usuario_email === currentUser.email);
+        if (!impRes.error && Array.isArray(impRes.data)) {
+          encontrouStats = true;
+          impRes.data.forEach(function (j) {
+            const ehMeu = j.meu === true ||
+              (j.usuario_id && currentUser.id && j.usuario_id === currentUser.id) ||
+              (j.autor && userName && j.autor.toLowerCase() === userName.toLowerCase());
+            if (!ehMeu) return;
+
+            if (j.status === 'concluido' || j.arquivado_em) {
+              concluidas++;
+              if (j.peso_g) gramas += Number(j.peso_g);
+              if (j.tempo_seg) minutos += Number(j.tempo_seg) / 60;
+              else if (j.tempo_min) minutos += Number(j.tempo_min);
+            } else if (j.status !== 'erro') {
+              ativos++;
+            }
           });
-
-          if (userPrints.length > 0) {
-            let concluidas = 0;
-            let minutos = 0;
-            let gramas = 0;
-            userPrints.forEach(function (p) {
-              if (p.resultado === 'Concluído') concluidas++;
-              if (p.tempo_real) minutos += Number(p.tempo_real);
-              if (p.peso_gramas) gramas += Number(p.peso_gramas);
-            });
-
-            if (completedEl) completedEl.textContent = concluidas;
-            if (hoursEl && minutos > 0) {
-              const h = Math.floor(minutos / 60);
-              const m = minutos % 60;
-              hoursEl.textContent = (h > 0 ? h + 'h ' : '') + m + 'm';
-            }
-            if (filamentEl && gramas > 0) {
-              filamentEl.textContent = gramas + 'g';
-            }
+        } else if (!statsRes.error && Array.isArray(statsRes.data)) {
+          const meuStat = statsRes.data.find(function (s) { return s.usuario_id === currentUser.id; });
+          if (meuStat) {
+            encontrouStats = true;
+            ativos += Number(meuStat.na_fila || 0);
+            concluidas += Number(meuStat.total || 0);
+            gramas += Number(meuStat.filamento_g || 0);
           }
         }
-      })
-      .catch(function () {});
+      });
+
+      if (encontrouStats) {
+        aplicarContadores();
+        return;
+      }
+    }
+  } catch (err) {
+    console.warn('Erro ao buscar estatísticas reais nas RPCs:', err);
   }
+
+  // Fallback opcional para tabela historico_impressoes filtrada pelo usuário logado
+  try {
+    const res = await supabaseClient.from('historico_impressoes').select('*');
+    if (res && !res.error && Array.isArray(res.data) && res.data.length > 0) {
+      const userPrints = res.data.filter(function (item) {
+        return (item.usuario_id && currentUser.id && item.usuario_id === currentUser.id) ||
+               (item.usuario_email && currentUser.email && item.usuario_email === currentUser.email) ||
+               (item.usuario_nome && item.usuario_nome.toLowerCase() === userName.toLowerCase());
+      });
+      userPrints.forEach(function (p) {
+        if (p.resultado === 'Concluído') concluidas++;
+        if (p.tempo_real) minutos += Number(p.tempo_real);
+        if (p.peso_gramas) gramas += Number(p.peso_gramas);
+      });
+      aplicarContadores();
+    }
+  } catch (e) {}
+}
+
+function calcularIniciais(nome) {
+  var partes = (nome || '').trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return '';
+  if (partes.length === 1) return partes[0][0].toUpperCase();
+  return partes.map(function (palavra) {
+    return palavra[0].toUpperCase();
+  }).join('');
 }
 
 function getInitials(name) {
-  if (!name) return 'PF';
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return calcularIniciais(name) || 'PF';
 }
 
 /* =========================================================================
@@ -412,44 +539,22 @@ document.addEventListener('DOMContentLoaded', function () {
             password: senha
           });
           if (!error && data && data.user) {
-            const userObj = {
-              id: data.user.id,
-              nome: data.user.user_metadata?.full_name || email.split('@')[0],
-              email: data.user.email,
-              role: data.user.user_metadata?.role || 'MAKER',
+            const perfilReal = await carregarPerfilUsuarioReal(data.user);
+            const userObj = Object.assign({}, perfilReal, {
               token: data.session?.access_token || 'supabase-token'
-            };
+            });
             setAuthSession(userObj.token, userObj);
-            showToast('Sucesso', 'Autenticado via Supabase!', 'success');
-            setTimeout(function () {
-              window.location.href = 'fila.html';
-            }, 500);
+            await obterEspacoAtivoSupabase();
+            window.location.href = 'fila.html';
+            return;
+          }
+          if (error) {
+            showToast('Erro no login', error.message || 'Credenciais inválidas.', 'error');
             return;
           }
         } catch (supaErr) {
           console.warn('Tentativa Supabase:', supaErr);
         }
-      }
-
-      // 2. Fallback inteligente para demonstração/teste local
-      if (email.includes('printflow') || senha === '123456' || senha === 'operador' || senha === 'senha123') {
-        const role = email.includes('operador') ? 'OPERADOR' : 'MAKER';
-        const namePart = email.split('@')[0].replace(/[._]/g, ' ');
-        const nomeFormatado = namePart.charAt(0).toUpperCase() + namePart.slice(1);
-        const demoUser = {
-          id: 99,
-          nome: nomeFormatado || 'Mariana Santos',
-          email: email,
-          role: role,
-          perfil: role,
-          username: email.split('@')[0]
-        };
-        setAuthSession('demo-token-local', demoUser);
-        showToast('Login Efetuado', 'Sessão iniciada como ' + demoUser.nome + ' (' + role + ')', 'success');
-        setTimeout(function () {
-          window.location.href = 'fila.html';
-        }, 500);
-        return;
       }
 
       showToast('Erro no login', 'Credenciais inválidas. Verifique seu e-mail e senha.', 'error');
@@ -731,7 +836,7 @@ document.addEventListener('DOMContentLoaded', function () {
   setupDropdown('notifButton', 'notifMenu');
   document.addEventListener('click', closeAllDropdowns);
 
-  // Navegação interativa dos itens do menu do usuário (Perfil, Configurações, Meus Espaços)
+  // Navegação interativa dos itens do menu do usuário (Perfil e Meus Espaços)
   document.addEventListener('click', function (event) {
     var item = event.target.closest('#avatarMenu .dropdown__item');
     if (!item || item.id === 'logoutButton') return;
@@ -739,11 +844,28 @@ document.addEventListener('DOMContentLoaded', function () {
     var text = (item.textContent || '').trim().toLowerCase();
     if (text.includes('perfil')) {
       window.location.href = 'perfil.html';
-    } else if (text.includes('configurações') || text.includes('configuracoes')) {
-      window.location.href = 'configuracoes.html';
     } else if (text.includes('espaço') || text.includes('espaco')) {
       window.location.href = 'espacos.html';
     }
+  });
+
+  // Mostrar/ocultar senha em qualquer campo com [data-toggle-senha="idDoCampo"]
+  document.querySelectorAll('[data-toggle-senha]').forEach(function (botao) {
+    var campo = document.getElementById(botao.getAttribute('data-toggle-senha'));
+    if (!campo) return;
+
+    botao.addEventListener('click', function () {
+      var estaEscondida = campo.type === 'password';
+      campo.type = estaEscondida ? 'text' : 'password';
+      botao.setAttribute('aria-label', estaEscondida ? 'Ocultar senha' : 'Mostrar senha');
+
+      var iconeMostrar = botao.querySelector('.icone-senha-mostrar');
+      var iconeOcultar = botao.querySelector('.icone-senha-ocultar');
+      if (iconeMostrar && iconeOcultar) {
+        iconeMostrar.style.display = estaEscondida ? 'none' : '';
+        iconeOcultar.style.display = estaEscondida ? '' : 'none';
+      }
+    });
   });
 
   /* =======================================================================
@@ -905,7 +1027,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var currentUser = (typeof getStoredUser === 'function') ? getStoredUser() : null;
       var makerInput = document.getElementById('jobMaker');
       if (makerInput && currentUser) {
-        makerInput.value = currentUser.nome || currentUser.username || 'Mariana Santos';
+        makerInput.value = currentUser.nome || currentUser.username || (currentUser.email ? currentUser.email.split('@')[0] : '');
       }
       modalNovaImpressao.classList.add('is-open');
     });
@@ -1114,7 +1236,9 @@ document.addEventListener('DOMContentLoaded', function () {
       e.preventDefault();
       var nome = document.getElementById('jobNome').value.trim();
       var impressora = document.getElementById('jobImpressora').value;
-      var maker = document.getElementById('jobMaker').value.trim() || 'Mariana Santos';
+      var currentUserForm = (typeof getStoredUser === 'function') ? getStoredUser() : null;
+      var defaultMaker = currentUserForm ? (currentUserForm.nome || currentUserForm.username || (currentUserForm.email ? currentUserForm.email.split('@')[0] : 'Usuário')) : 'Usuário';
+      var maker = document.getElementById('jobMaker').value.trim() || defaultMaker;
       var material = document.getElementById('jobMaterial').value;
       var cor = document.getElementById('jobCor').value.trim() || 'Preto';
       var tempo = document.getElementById('jobTempo').value.trim() || '1h 15m';
@@ -1197,19 +1321,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         vincularAcoesFila();
         atualizarResumoFila();
-
-        // Incrementa contagem de impressões ativas do usuário logado
-        var currentUserStats = getStoredUser();
-        if (currentUserStats) {
-          var uKey = 'printflow_user_stats_' + (currentUserStats.id || (currentUserStats.nome || 'padrao').toLowerCase().replace(/\s+/g, '_'));
-          try {
-            var uStats = JSON.parse(localStorage.getItem(uKey) || '{"active": 1, "completed": 3, "minutes": 265, "filamentGrams": 145}');
-            uStats.active += 1;
-            uStats.filamentGrams += 45;
-            uStats.minutes += 75;
-            localStorage.setItem(uKey, JSON.stringify(uStats));
-          } catch(e) {}
-        }
       }
 
       showToast('Sucesso', 'Trabalho "' + nome + '" adicionado à fila para a impressora ' + (printerDisplayName || impressora) + '!', 'success');

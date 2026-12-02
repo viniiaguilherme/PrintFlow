@@ -192,22 +192,22 @@
           <div class="user-metrics-grid">
             <div class="user-metric-card">
               <span class="user-metric-card__label">Total de Impressões</span>
-              <span class="user-metric-card__value" id="metricTotal">8</span>
+              <span class="user-metric-card__value" id="metricTotal">0</span>
               <span class="user-metric-card__hint" id="metricTotalHint">registros no histórico</span>
             </div>
             <div class="user-metric-card">
               <span class="user-metric-card__label">Taxa de Sucesso</span>
-              <span class="user-metric-card__value" style="color:var(--color-accent);" id="metricTaxa">87.5%</span>
-              <span class="user-metric-card__hint" id="metricTaxaHint">7 sucessos / 1 falha</span>
+              <span class="user-metric-card__value" style="color:var(--color-accent);" id="metricTaxa">0%</span>
+              <span class="user-metric-card__hint" id="metricTaxaHint">0 sucesso(s) · 0 outro(s)</span>
             </div>
             <div class="user-metric-card">
               <span class="user-metric-card__label">Filamento Consumido</span>
-              <span class="user-metric-card__value" id="metricPeso">308g</span>
-              <span class="user-metric-card__hint">PLA, PETG & ABS</span>
+              <span class="user-metric-card__value" id="metricPeso">0 g</span>
+              <span class="user-metric-card__hint">consumo registrado</span>
             </div>
             <div class="user-metric-card">
               <span class="user-metric-card__label">Tempo Total em Mesa</span>
-              <span class="user-metric-card__value" id="metricTempo">9h 25m</span>
+              <span class="user-metric-card__value" id="metricTempo">0m</span>
               <span class="user-metric-card__hint">horas de máquina ativas</span>
             </div>
           </div>
@@ -317,14 +317,33 @@
   <script src="js/client-supabase.js"></script>
   <script src="js/script.js"></script>
 
-  <!-- Lógica da Tela de Histórico Relacionado por Usuário -->
+  <!-- Lógica da Tela de Histórico Relacionado por Usuário Logado -->
   <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    document.addEventListener('DOMContentLoaded', async function () {
 
       var currentUser = (typeof getStoredUser === 'function') ? getStoredUser() : null;
+
+      if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
+        try {
+          var sess = await supabaseClient.auth.getUser();
+          if (sess && sess.data && sess.data.user) {
+            if (typeof carregarPerfilUsuarioReal === 'function') {
+              currentUser = await carregarPerfilUsuarioReal(sess.data.user);
+            } else {
+              var uRow = await supabaseClient.from('usuarios').select('nome, criado_em').eq('id', sess.data.user.id).single();
+              currentUser = {
+                id: sess.data.user.id,
+                nome: (uRow && !uRow.error && uRow.data && uRow.data.nome) ? uRow.data.nome : (sess.data.user.email.split('@')[0]),
+                email: sess.data.user.email
+              };
+            }
+          }
+        } catch (e) {}
+      }
+
       var currentUserName = currentUser ? (currentUser.nome || currentUser.username || (currentUser.email ? currentUser.email.split('@')[0] : 'Usuário')) : 'Usuário';
-      var currentUserId = currentUser ? (currentUser.id || 1) : 1;
-      var currentUserInitials = (typeof getInitials === 'function') ? getInitials(currentUserName) : 'U';
+      var currentUserId = currentUser ? currentUser.id : null;
+      var currentUserInitials = (typeof calcularIniciais === 'function' ? calcularIniciais(currentUserName) : '') || (typeof getInitials === 'function' ? getInitials(currentUserName) : 'U');
 
       // Atualiza visual da pílula do usuário logado
       var avatarCurrentUser = document.getElementById('avatarCurrentUser');
@@ -335,155 +354,7 @@
       if (labelCurrentUser) labelCurrentUser.textContent = 'Minhas Impressões (' + currentUserName + ')';
       if (userFilterLabel) userFilterLabel.textContent = 'Exibindo apenas as impressões de: ' + currentUserName;
 
-      // Carrega exclusivamente usuários que estiverem cadastrados no banco de dados (Supabase)
-      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-        supabaseClient
-          .from('usuarios')
-          .select('id, nome, email, role')
-          .then(function (res) {
-            if (res && !res.error && Array.isArray(res.data) && res.data.length > 0) {
-              var containerPills = document.getElementById('userFilterPills');
-              res.data.forEach(function (u) {
-                var uNome = u.nome || u.email || 'Usuário';
-                if (uNome.toLowerCase() !== currentUserName.toLowerCase()) {
-                  var btn = document.createElement('button');
-                  btn.type = 'button';
-                  btn.className = 'user-filter-pill';
-                  btn.dataset.user = uNome;
-                  btn.innerHTML = '<span class="user-filter-pill__avatar">' + getInitials(uNome) + '</span> ' + uNome;
-                  btn.addEventListener('click', function () {
-                    document.querySelectorAll('#userFilterPills .user-filter-pill').forEach(function (p) {
-                      p.classList.remove('is-active');
-                    });
-                    btn.classList.add('is-active');
-                    activeUser = uNome;
-                    atualizarInterface();
-                  });
-                  containerPills.appendChild(btn);
-                }
-              });
-            }
-          })
-          .catch(function () {});
-      }
-
-      // Dados padrão de impressão atribuídos exclusivamente ao usuário logado
-      var defaultHistory = [
-        {
-          id: 1,
-          trabalho_id: 101,
-          modelo: "Suporte_Motor_Nema17.gcode",
-          resultado: "Concluído",
-          impressora_nome: "Bambu-X1",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "PETG",
-          cor: "Preto",
-          peso_gramas: 42,
-          finalizado_em: new Date(Date.now() - 2 * 3600000).toISOString(),
-          tempo_real: 95
-        },
-        {
-          id: 2,
-          trabalho_id: 102,
-          modelo: "Gabinete_RaspberryPi4.stl",
-          resultado: "Concluído",
-          impressora_nome: "Ender-V3",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "PLA",
-          cor: "Azul",
-          peso_gramas: 28,
-          finalizado_em: new Date(Date.now() - 5 * 3600000).toISOString(),
-          tempo_real: 60
-        },
-        {
-          id: 3,
-          trabalho_id: 103,
-          modelo: "Braco_Robotico_Articulacao.gcode",
-          resultado: "Concluído",
-          impressora_nome: "Prusa-MK4",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "ABS",
-          cor: "Laranja",
-          peso_gramas: 85,
-          finalizado_em: new Date(Date.now() - 24 * 3600000).toISOString(),
-          tempo_real: 180
-        },
-        {
-          id: 4,
-          trabalho_id: 104,
-          modelo: "Engrenagem_Dupla_Helicoidal.stl",
-          resultado: "Falha",
-          impressora_nome: "Bambu-X1",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "PLA",
-          cor: "Branco",
-          peso_gramas: 18,
-          finalizado_em: new Date(Date.now() - 28 * 3600000).toISOString(),
-          tempo_real: 35
-        },
-        {
-          id: 5,
-          trabalho_id: 105,
-          modelo: "Vaso_Geometrico_Voronoi.gcode",
-          resultado: "Concluído",
-          impressora_nome: "Ender-V3",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "PLA",
-          cor: "Vermelho",
-          peso_gramas: 65,
-          finalizado_em: new Date(Date.now() - 48 * 3600000).toISOString(),
-          tempo_real: 140
-        },
-        {
-          id: 6,
-          trabalho_id: 106,
-          modelo: "Protetor_Cabos_Calha.stl",
-          resultado: "Concluído",
-          impressora_nome: "Prusa-MK4",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "PETG",
-          cor: "Cinza",
-          peso_gramas: 34,
-          finalizado_em: new Date(Date.now() - 72 * 3600000).toISOString(),
-          tempo_real: 75
-        },
-        {
-          id: 7,
-          trabalho_id: 107,
-          modelo: "Case_Bateria_18650_x4.gcode",
-          resultado: "Cancelado",
-          impressora_nome: "Ender-V3",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "ABS",
-          cor: "Preto",
-          peso_gramas: 12,
-          finalizado_em: new Date(Date.now() - 78 * 3600000).toISOString(),
-          tempo_real: 20
-        },
-        {
-          id: 8,
-          trabalho_id: 108,
-          modelo: "Drone_Arm_Replacement_V2.gcode",
-          resultado: "Concluído",
-          impressora_nome: "Bambu-X1",
-          usuario_id: currentUserId,
-          usuario_nome: currentUserName,
-          material: "PETG",
-          cor: "Verde",
-          peso_gramas: 55,
-          finalizado_em: new Date(Date.now() - 96 * 3600000).toISOString(),
-          tempo_real: 110
-        }
-      ];
-
-      var allItems = defaultHistory;
+      var allItems = [];
       var activeUser = 'LOGADO';
       var activeStatus = 'TODOS';
       var searchTerm = '';
@@ -493,25 +364,78 @@
       var searchInput = document.getElementById('historySearch');
       var globalSearchInput = document.getElementById('globalHistorySearch');
 
-      // Tenta carregar dados do Supabase se disponível, filtrando estritamente pelo usuário logado
-      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
-        supabaseClient
-          .from('historico_impressoes')
-          .select('*')
-          .then(function (res) {
+      async function carregarHistoricoReal() {
+        if (typeof supabaseClient === 'undefined' || !supabaseClient || !currentUser) return;
+
+        var itensCarregados = [];
+
+        // 1. Busca pelas impressões reais dos espaços do usuário logado via RPCs
+        try {
+          var espRes = await supabaseClient.rpc('meus_espacos');
+          if (!espRes.error && Array.isArray(espRes.data) && espRes.data.length > 0) {
+            var resultados = await Promise.all(espRes.data.map(function (esp) {
+              return Promise.all([
+                supabaseClient.rpc('listar_impressoras', { p_espaco_id: esp.id }),
+                supabaseClient.rpc('listar_impressoes', { p_espaco_id: esp.id })
+              ]);
+            }));
+
+            resultados.forEach(function (par) {
+              var impLista = (par[0] && !par[0].error && Array.isArray(par[0].data)) ? par[0].data : [];
+              var jobsLista = (par[1] && !par[1].error && Array.isArray(par[1].data)) ? par[1].data : [];
+              var mapaImp = {};
+              impLista.forEach(function (imp) { mapaImp[imp.id] = imp.nome; });
+
+              jobsLista.forEach(function (j) {
+                var ehMeu = j.meu === true ||
+                  (j.usuario_id && currentUserId && j.usuario_id === currentUserId) ||
+                  (j.autor && currentUserName && j.autor.toLowerCase() === currentUserName.toLowerCase());
+                var ehHistorico = j.status === 'concluido' || j.status === 'erro' || !!j.arquivado_em;
+                if (!ehMeu || !ehHistorico) return;
+
+                var fil0 = (Array.isArray(j.filamentos) && j.filamentos.length > 0) ? j.filamentos[0] : null;
+                var tempoMin = j.tempo_seg ? Math.round(j.tempo_seg / 60) : (j.tempo_min || 0);
+
+                itensCarregados.push({
+                  id: j.id,
+                  modelo: j.titulo || j.arquivo_nome || 'Impressão',
+                  resultado: j.status === 'erro' ? 'Falha' : 'Concluído',
+                  impressora_nome: mapaImp[j.impressora_id] || '—',
+                  usuario_id: currentUserId,
+                  usuario_nome: j.autor || currentUserName,
+                  material: j.material || (fil0 && fil0.tipo) || 'PLA',
+                  cor: j.cor || (fil0 && fil0.nome) || '—',
+                  peso_gramas: Math.round((Number(j.peso_g) || 0) * 100) / 100,
+                  finalizado_em: j.concluido_em || j.arquivado_em || j.criado_em || null,
+                  tempo_real: tempoMin
+                });
+              });
+            });
+          }
+        } catch (err) {
+          console.warn('Erro ao buscar histórico nas RPCs:', err);
+        }
+
+        // 2. Fallback para tabela historico_impressoes filtrada estritamente pelo usuário logado
+        if (itensCarregados.length === 0) {
+          try {
+            var res = await supabaseClient.from('historico_impressoes').select('*');
             if (res && !res.error && Array.isArray(res.data) && res.data.length > 0) {
-              var userPrints = res.data.filter(function (item) {
-                return (item.usuario_id && item.usuario_id === currentUserId) ||
-                       (item.usuario_email && currentUser && currentUser.email && item.usuario_email === currentUser.email) ||
+              itensCarregados = res.data.filter(function (item) {
+                return (item.usuario_id && currentUserId && item.usuario_id === currentUserId) ||
+                       (item.usuario_email && currentUser.email && item.usuario_email === currentUser.email) ||
                        (item.usuario_nome && item.usuario_nome.toLowerCase() === currentUserName.toLowerCase());
               });
-              if (userPrints.length > 0) {
-                allItems = userPrints;
-                atualizarInterface();
-              }
             }
-          })
-          .catch(function () {});
+          } catch (e) {}
+        }
+
+        itensCarregados.sort(function (a, b) {
+          return new Date(b.finalizado_em || 0) - new Date(a.finalizado_em || 0);
+        });
+
+        allItems = itensCarregados;
+        atualizarInterface();
       }
 
       function formatarMinutos(minutos) {
@@ -647,7 +571,7 @@
           tempoTotal += (i.tempo_real || 0);
         });
 
-        var taxa = total > 0 ? ((sucessos / total) * 100).toFixed(1) + '%' : '100%';
+        var taxa = total > 0 ? ((sucessos / total) * 100).toFixed(1) + '%' : '0%';
 
         document.getElementById('metricTotal').textContent = total;
         document.getElementById('metricTotalHint').textContent = 'trabalhos de ' + currentUserName;
@@ -777,8 +701,9 @@
         });
       }
 
-      // Inicialização da tela
+      // Inicialização da tela e carga real do Supabase
       atualizarInterface();
+      carregarHistoricoReal();
 
       // Checa se há query param de usuário
       var urlParams = new URLSearchParams(window.location.search);

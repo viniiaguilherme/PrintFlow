@@ -65,46 +65,39 @@
 
       <div style="max-width: 620px; margin-inline: auto; display:flex; flex-direction:column; gap: var(--space-5);">
 
-        <!-- Editar Perfil / Dados pessoais -->
+        <!-- Dados pessoais -->
         <div class="card">
-          <div style="display:flex; align-items:center; gap: var(--space-3); margin-bottom: var(--space-4);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" style="color:var(--color-accent);"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <h3 style="font-size:1.125rem;">Editar Perfil</h3>
-          </div>
-
           <div style="display:flex; align-items:center; gap: var(--space-4); margin-bottom: var(--space-6);">
             <span class="avatar" id="perfilAvatar" style="width:64px; height:64px; font-size:1.25rem;">--</span>
             <div>
               <div style="color: var(--color-text-primary); font-weight: 600; font-size: 1.0625rem;" id="perfilNomeExibido">Carregando...</div>
-              <div class="status-inline" style="margin-top: 4px; display:flex; align-items:center; gap:6px; font-size:.875rem; color:var(--color-text-secondary);">
-                <span class="badge badge-success" id="perfilStatus">Ativo</span>
-                <span id="perfilCargoBadge" style="font-size:.8125rem; color:var(--color-text-tertiary);"></span>
-              </div>
             </div>
+          </div>
+
+          <div class="alert alert-danger" id="perfilErro" style="display:none; margin-bottom: var(--space-4);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <div id="perfilErroTexto"></div>
           </div>
 
           <form id="perfilForm">
             <div class="form-group">
-              <label class="form-label" for="perfilNome">Nome Completo</label>
+              <label class="form-label" for="perfilNome">Nome</label>
               <input class="form-input" type="text" id="perfilNome" required placeholder="Seu nome completo">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="perfilRole">Função / Perfil</label>
-              <select class="form-select" id="perfilRole">
-                <option value="MAKER">Maker (Criação e acompanhamento)</option>
-                <option value="OPERADOR">Operador (Gerenciamento de impressoras e fila)</option>
-              </select>
             </div>
 
             <div class="form-group">
               <label class="form-label" for="perfilEmail">E-mail</label>
               <input class="form-input" type="text" id="perfilEmail" value="—" readonly style="color: var(--color-text-secondary);">
-              <span class="form-hint">O e-mail é o identificador único da conta e não pode ser alterado por aqui.</span>
+              <span class="form-hint">O e-mail é o usado no login e não pode ser alterado por aqui.</span>
             </div>
 
-            <div style="margin-top: var(--space-5);">
-              <button type="submit" class="btn btn-primary">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="perfilMembroDesde">Membro desde</label>
+              <input class="form-input" type="text" id="perfilMembroDesde" value="—" readonly style="color: var(--color-text-secondary);">
+            </div>
+
+            <div class="settings-card__foot">
+              <button type="submit" class="btn btn-primary" id="perfilSalvarBtn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                 Salvar alterações
               </button>
@@ -114,26 +107,43 @@
 
         <!-- Segurança / senha -->
         <div class="card">
-          <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom: var(--space-4);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" style="color:var(--color-accent);"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
-            <h3 style="font-size:1.125rem;">Alterar senha</h3>
+          <div class="settings-subcard__head" style="margin-bottom: var(--space-4);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+            <h4>Alterar senha</h4>
           </div>
-          <p style="font-size: .875rem; color: var(--color-text-tertiary); margin-bottom: var(--space-5);">Escolha uma nova senha para entrar na sua conta. Você continuará usando o mesmo e-mail.</p>
+          <p style="font-size: .8125rem; color: var(--color-text-tertiary); margin-bottom: var(--space-4);">Escolha uma nova senha para entrar na sua conta. Você continuará usando o mesmo e-mail.</p>
+
+          <div class="alert alert-danger" id="senhaErro" style="display:none; margin-bottom: var(--space-4);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <div id="senhaErroTexto"></div>
+          </div>
 
           <form id="senhaForm">
             <div class="form-group">
               <label class="form-label" for="perfilNovaSenha">Nova senha</label>
-              <input class="form-input" type="password" id="perfilNovaSenha" placeholder="••••••••" minlength="6" required>
+              <div class="input-group">
+                <input class="form-input" type="password" id="perfilNovaSenha" placeholder="••••••••" minlength="6" required>
+                <button type="button" class="btn-icon" data-toggle-senha="perfilNovaSenha" aria-label="Mostrar senha">
+                  <svg class="icone-senha-mostrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="icone-senha-ocultar" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
             </div>
 
-            <div class="form-group">
+            <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="perfilConfirmarSenha">Confirmar nova senha</label>
-              <input class="form-input" type="password" id="perfilConfirmarSenha" placeholder="••••••••" minlength="6" required>
+              <div class="input-group">
+                <input class="form-input" type="password" id="perfilConfirmarSenha" placeholder="••••••••" minlength="6" required>
+                <button type="button" class="btn-icon" data-toggle-senha="perfilConfirmarSenha" aria-label="Mostrar senha">
+                  <svg class="icone-senha-mostrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="icone-senha-ocultar" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                </button>
+              </div>
               <span class="form-hint">Mínimo de 6 caracteres.</span>
             </div>
 
-            <div style="margin-top: var(--space-5);">
-              <button type="submit" class="btn btn-primary">
+            <div class="settings-card__foot">
+              <button type="submit" class="btn btn-primary" id="senhaSalvarBtn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                 Salvar nova senha
               </button>
@@ -141,19 +151,24 @@
           </form>
         </div>
 
-        <!-- Zona de Perigo: Excluir Perfil -->
-        <div class="card card--danger">
-          <div style="display:flex; align-items:center; gap:var(--space-3); margin-bottom: var(--space-4);">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="22" height="22" style="color:var(--color-danger);"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            <h3 style="font-size:1.125rem; color:var(--color-danger);">Excluir perfil</h3>
+        <!-- Zona de perigo: excluir a conta -->
+        <div class="card" style="border-color: rgba(255, 93, 108, .35);">
+          <div class="settings-subcard__head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-danger);"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <h4 style="color: var(--color-danger);">Zona de perigo</h4>
           </div>
-          <p style="font-size: .875rem; color: var(--color-text-secondary); margin-bottom: var(--space-5);">
-            Esta ação é permanente e irreversível. Todos os seus dados de usuário, preferências e histórico serão desvinculados desta conta.
-          </p>
-          <div>
-            <button type="button" class="btn btn-outline-danger" id="btnAbrirModalExcluir">
+          <p class="settings-subcard__desc" style="margin-bottom: var(--space-4);">Excluir a conta apaga para sempre o seu login e o seu perfil, e remove você de todos os espaços. Essa ação não pode ser desfeita.</p>
+
+          <!-- Aparece quando a pessoa é dono principal de algum espaço -->
+          <div class="alert alert-warning" id="excluirContaAviso" style="display:none; margin-bottom: var(--space-4);">
+            <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M5 18h14l1.5-9-5.5 3-3-6-3 6-5.5-3z"/></svg>
+            <div id="excluirContaAvisoTexto"></div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="button" class="btn btn-danger" id="excluirContaBtn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-              Excluir meu perfil
+              Excluir conta
             </button>
           </div>
         </div>
@@ -165,29 +180,44 @@
   <!-- Pilha de notificações toast -->
   <div class="toast-stack" id="toastStack"></div>
 
-  <!-- Modal Excluir Perfil -->
-  <div class="modal-overlay" id="modalExcluirPerfil">
-    <div class="modal" style="max-width: 440px;">
+  <!-- Modal Excluir Conta -->
+  <div class="modal-overlay" id="excluirContaOverlay">
+    <div class="modal">
       <div class="modal__head">
-        <h2 class="modal__title" style="color: var(--color-danger); display:flex; align-items:center; gap:8px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          Excluir Perfil
-        </h2>
-        <button class="modal__close" type="button" id="btnFecharModalExcluir" aria-label="Fechar">
+        <h3 class="modal__title">Excluir conta</h3>
+        <button class="modal__close" type="button" id="excluirContaClose" aria-label="Fechar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
       <div class="modal__body">
-        <p style="margin-bottom: var(--space-4); color: var(--color-text-primary); font-size: 0.9375rem;">
-          Tem certeza de que deseja excluir permanentemente o seu perfil e sua conta?
-        </p>
-        <p style="font-size: 0.8125rem; color: var(--color-danger); background: var(--color-danger-dim); padding: var(--space-3); border-radius: var(--radius-md); border-left: 3px solid var(--color-danger); line-height: 1.4;">
-          <strong>Atenção:</strong> Esta ação não pode ser desfeita. Todos os dados associados a este usuário serão excluídos do sistema.
-        </p>
+        <p>Você está prestes a excluir sua conta <strong id="excluirContaEmail" style="color: var(--color-text-primary);"></strong>. O que acontece:</p>
+        <ul style="margin-top: var(--space-3); padding-left: 1.25rem; list-style: disc; font-size: .875rem; color: var(--color-text-secondary); display:flex; flex-direction:column; gap: var(--space-2);">
+          <li>Seu login e seu perfil são apagados para sempre.</li>
+          <li>Você sai de todos os espaços.</li>
+          <li>As impressões que você enviou continuam no histórico dos espaços, sem o seu nome.</li>
+        </ul>
+
+        <div class="alert alert-danger" id="excluirContaErro" style="display:none; margin-top: var(--space-4);">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div id="excluirContaErroTexto"></div>
+        </div>
+
+        <form id="excluirContaForm" style="margin-top: var(--space-5);" autocomplete="off">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="excluirContaSenha">Para confirmar, digite sua senha</label>
+            <div class="input-group">
+              <input class="form-input" type="password" id="excluirContaSenha" autocomplete="current-password" placeholder="••••••••">
+              <button type="button" class="btn-icon" data-toggle-senha="excluirContaSenha" aria-label="Mostrar senha">
+                <svg class="icone-senha-mostrar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="icone-senha-ocultar" style="display:none;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
       <div class="modal__actions">
-        <button type="button" class="btn btn-ghost" id="btnCancelarModalExcluir">Cancelar</button>
-        <button type="button" class="btn btn-danger" id="btnConfirmarExcluirPerfil">Sim, excluir meu perfil</button>
+        <button type="button" class="btn btn-outline" id="excluirContaCancelar">Cancelar</button>
+        <button type="submit" form="excluirContaForm" class="btn btn-danger" id="excluirContaConfirmar" disabled style="opacity:.5; cursor:not-allowed;">Excluir minha conta</button>
       </div>
     </div>
   </div>
@@ -197,182 +227,251 @@
   <script src="js/client-supabase.js"></script>
   <script src="js/script.js"></script>
   <script>
-    document.addEventListener('DOMContentLoaded', async function () {
+    // Carrega/salva dados de perfil, altera senha e exclui conta direto no Supabase.
+    document.addEventListener('DOMContentLoaded', function () {
+
+      /* ---------- Dados pessoais ---------- */
       var perfilForm = document.getElementById('perfilForm');
       var avatarGrande = document.getElementById('perfilAvatar');
       var nomeExibido = document.getElementById('perfilNomeExibido');
       var nomeInput = document.getElementById('perfilNome');
-      var roleSelect = document.getElementById('perfilRole');
       var emailInput = document.getElementById('perfilEmail');
-      var cargoBadge = document.getElementById('perfilCargoBadge');
+      var membroDesdeInput = document.getElementById('perfilMembroDesde');
+      var perfilErro = document.getElementById('perfilErro');
+      var perfilErroTexto = document.getElementById('perfilErroTexto');
+      var senhaErro = document.getElementById('senhaErro');
+      var senhaErroTexto = document.getElementById('senhaErroTexto');
 
-      async function carregarDadosUsuario() {
-        var user = getStoredUser();
+      var usuarioId = null;
+      var emailAtual = null;
 
-        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-          try {
-            var { data } = await supabaseClient.auth.getUser();
-            if (data && data.user) {
-              user = {
-                id: data.user.id,
-                nome: data.user.user_metadata?.full_name || (user?.nome || data.user.email.split('@')[0]),
-                email: data.user.email,
-                role: data.user.user_metadata?.role || (user?.role || 'MAKER'),
-                token: getToken()
-              };
-              setAuthSession(user.token, user);
-            }
-          } catch (err) {
-            console.warn('Aviso ao carregar dados do usuário no Supabase:', err);
-          }
-        }
-
-        if (!user) {
-          user = { nome: 'Usuário', email: 'usuario@printflow.com', role: 'MAKER' };
-        }
-
-        var nome = user.nome || user.email || 'Usuário';
-        if (nomeInput) nomeInput.value = nome;
-        if (nomeExibido) nomeExibido.textContent = nome;
-        if (emailInput) emailInput.value = user.email || '—';
-
-        var role = (user.perfil || user.cargo || user.role || 'MAKER').toUpperCase();
-        if (roleSelect) roleSelect.value = (role === 'OPERADOR') ? 'OPERADOR' : 'MAKER';
-        if (cargoBadge) cargoBadge.textContent = '· Perfil: ' + role;
-
-        var initials = typeof getInitials === 'function' ? getInitials(nome) : (nome.charAt(0) || 'U');
-        if (avatarGrande) avatarGrande.textContent = initials;
+      function mostrarErro(box, textoEl, mensagem) {
+        if (!box || !textoEl) return;
+        textoEl.textContent = mensagem || '';
+        box.style.display = mensagem ? '' : 'none';
       }
 
-      await carregarDadosUsuario();
+      function carregarPerfil() {
+        if (typeof supabaseClient === 'undefined' || !supabaseClient || !supabaseClient.auth) return;
 
-      // Salvar Edição do Perfil (Nome e Função)
-      if (perfilForm) {
-        perfilForm.addEventListener('submit', async function (event) {
-          event.preventDefault();
-          var novoNome = nomeInput.value.trim();
-          var novoRole = roleSelect ? roleSelect.value : 'MAKER';
+        supabaseClient.auth.getUser().then(function (resultado) {
+          var usuarioAuth = resultado.data.user;
+          if (!usuarioAuth) return;
+          usuarioId = usuarioAuth.id;
+          emailAtual = usuarioAuth.email;
 
-          if (!novoNome) {
-            showToast('Atenção', 'O nome não pode ficar em branco.', 'error');
-            return;
-          }
+          supabaseClient
+            .from('usuarios')
+            .select('nome, criado_em')
+            .eq('id', usuarioId)
+            .single()
+            .then(function (resultado2) {
+              var dados = (!resultado2.error && resultado2.data) ? resultado2.data : null;
+              if (!dados) {
+                mostrarErro(perfilErro, perfilErroTexto, 'Não foi possível carregar seu perfil.');
+                return;
+              }
+              mostrarErro(perfilErro, perfilErroTexto, '');
 
-          var user = getStoredUser() || {};
-          user.nome = novoNome;
-          user.role = novoRole;
-          user.perfil = novoRole;
-          setAuthSession(getToken(), user);
+              var nomeReal = dados.nome || usuarioAuth.email;
+              nomeInput.value = dados.nome || '';
+              nomeExibido.textContent = nomeReal;
+              emailInput.value = usuarioAuth.email || '';
 
-          if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-            try {
-              await supabaseClient.auth.updateUser({
-                data: { full_name: novoNome, role: novoRole }
-              });
-            } catch (supaErr) {
-              console.warn('Aviso ao atualizar perfil no Supabase:', supaErr);
-            }
-          }
+              if (dados.criado_em) {
+                var data = new Date(dados.criado_em);
+                membroDesdeInput.value = data.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+              }
 
-          nomeExibido.textContent = novoNome;
-          if (cargoBadge) cargoBadge.textContent = '· Perfil: ' + novoRole;
-          if (avatarGrande) avatarGrande.textContent = typeof getInitials === 'function' ? getInitials(novoNome) : novoNome.charAt(0);
-          if (typeof updateUserUI === 'function') updateUserUI(user);
+              var iniciais = calcularIniciais(dados.nome || usuarioAuth.email);
+              if (avatarGrande && iniciais) avatarGrande.textContent = iniciais;
 
-          showToast('Sucesso', 'Perfil editado com sucesso!', 'success');
+              var stored = (typeof getStoredUser === 'function' ? getStoredUser() : null) || {};
+              stored.id = usuarioId;
+              stored.nome = nomeReal;
+              stored.email = emailAtual;
+              stored.criado_em = dados.criado_em;
+              if (typeof setAuthSession === 'function') setAuthSession(getToken(), stored);
+              if (typeof updateUserUI === 'function') updateUserUI(stored);
+            });
         });
       }
 
-      // Alterar Senha
+      carregarPerfil();
+
+      if (perfilForm) {
+        perfilForm.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          mostrarErro(perfilErro, perfilErroTexto, '');
+          if (!usuarioId) return;
+
+          var novoNome = nomeInput.value.trim();
+          if (!novoNome) {
+            mostrarErro(perfilErro, perfilErroTexto, 'O nome não pode ficar em branco.');
+            return;
+          }
+
+          var resultado = await supabaseClient
+            .from('usuarios')
+            .update({ nome: novoNome })
+            .eq('id', usuarioId);
+
+          if (resultado.error) {
+            mostrarErro(perfilErro, perfilErroTexto, resultado.error.message || 'Não foi possível salvar as alterações.');
+            return;
+          }
+
+          carregarPerfil();
+        });
+      }
+
+      /* ---------- Alterar senha ---------- */
       var senhaForm = document.getElementById('senhaForm');
       if (senhaForm) {
         senhaForm.addEventListener('submit', async function (event) {
           event.preventDefault();
+          mostrarErro(senhaErro, senhaErroTexto, '');
 
           var novaSenha = document.getElementById('perfilNovaSenha').value;
           var confirmarSenha = document.getElementById('perfilConfirmarSenha').value;
 
           if (!novaSenha || !confirmarSenha) {
-            showToast('Atenção', 'Preencha os dois campos de senha.', 'error');
+            mostrarErro(senhaErro, senhaErroTexto, 'Preencha os dois campos de senha.');
             return;
           }
+
           if (novaSenha.length < 6) {
-            showToast('Atenção', 'A senha precisa ter pelo menos 6 caracteres.', 'error');
+            mostrarErro(senhaErro, senhaErroTexto, 'A senha precisa ter pelo menos 6 caracteres.');
             return;
           }
+
           if (novaSenha !== confirmarSenha) {
-            showToast('Erro', 'As senhas não coincidem!', 'error');
+            mostrarErro(senhaErro, senhaErroTexto, 'As senhas não coincidem!');
             return;
           }
 
-          if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-            try {
-              var { error } = await supabaseClient.auth.updateUser({ password: novaSenha });
-              if (error) throw error;
-              showToast('Sucesso', 'Senha atualizada com sucesso no Supabase!', 'success');
-              senhaForm.reset();
-              return;
-            } catch (err) {
-              showToast('Erro', err.message || 'Erro ao atualizar senha.', 'error');
-              return;
-            }
+          var resultado = await supabaseClient.auth.updateUser({ password: novaSenha });
+
+          if (resultado.error) {
+            mostrarErro(senhaErro, senhaErroTexto, resultado.error.message || 'Não foi possível atualizar a senha.');
+            return;
           }
 
-          showToast('Sucesso', 'Senha atualizada localmente com sucesso!', 'success');
           senhaForm.reset();
         });
       }
 
-      // Exclusão de Perfil
-      var modalExcluir = document.getElementById('modalExcluirPerfil');
-      var btnAbrirModalExcluir = document.getElementById('btnAbrirModalExcluir');
-      var btnFecharModalExcluir = document.getElementById('btnFecharModalExcluir');
-      var btnCancelarModalExcluir = document.getElementById('btnCancelarModalExcluir');
-      var btnConfirmarExcluirPerfil = document.getElementById('btnConfirmarExcluirPerfil');
+      /* ---------- Excluir conta ----------
+         1) Aviso: se a pessoa é dono principal de algum espaço, o botão fica bloqueado
+            (o banco também recusa: excluir_conta).
+         2) Confirmação com a senha atual: refaz o login só para provar que é a própria
+            pessoa, e então chama a RPC excluir_conta. */
+      var excluirBtn = document.getElementById('excluirContaBtn');
+      var excluirOverlay = document.getElementById('excluirContaOverlay');
+      var excluirForm = document.getElementById('excluirContaForm');
+      var excluirSenha = document.getElementById('excluirContaSenha');
+      var excluirConfirmar = document.getElementById('excluirContaConfirmar');
+      var excluirErro = document.getElementById('excluirContaErro');
+      var excluirErroTexto = document.getElementById('excluirContaErroTexto');
+      var excluirAviso = document.getElementById('excluirContaAviso');
+      var excluindo = false;
 
-      if (btnAbrirModalExcluir && modalExcluir) {
-        btnAbrirModalExcluir.addEventListener('click', function () {
-          modalExcluir.classList.add('is-open');
+      function mostrarErroExclusao(mensagem) {
+        excluirErroTexto.textContent = mensagem;
+        excluirErro.style.display = mensagem ? '' : 'none';
+      }
+
+      function atualizarBotaoConfirmar() {
+        var ok = excluirSenha.value.length > 0 && !excluindo;
+        excluirConfirmar.disabled = !ok;
+        excluirConfirmar.style.opacity = ok ? '' : '.5';
+        excluirConfirmar.style.cursor = ok ? '' : 'not-allowed';
+      }
+
+      // Espaços em que a pessoa é dono principal (impedem a exclusão da conta)
+      if (typeof supabaseClient !== 'undefined' && supabaseClient) {
+        supabaseClient.rpc('meus_espacos').then(function (r) {
+          if (r.error || !Array.isArray(r.data)) return;
+          var principais = r.data.filter(function (e) { return e.principal; });
+          if (!principais.length) return;
+
+          var nomes = principais.map(function (e) { return '"' + e.nome + '"'; }).join(', ');
+          document.getElementById('excluirContaAvisoTexto').textContent =
+            'Você é o dono principal de ' + nomes + '. Antes de excluir a conta, passe a coroa para outro dono ou exclua ' +
+            (principais.length > 1 ? 'esses espaços' : 'esse espaço') + '.';
+          excluirAviso.style.display = '';
+          excluirBtn.disabled = true;
+          excluirBtn.style.opacity = '.5';
+          excluirBtn.style.cursor = 'not-allowed';
         });
       }
 
-      function fecharModalExclusao() {
-        if (modalExcluir) modalExcluir.classList.remove('is-open');
+      function abrirModalExcluirConta() {
+        if (excluirBtn.disabled) return;
+        document.getElementById('excluirContaEmail').textContent = emailAtual || '';
+        excluirForm.reset();
+        mostrarErroExclusao('');
+        atualizarBotaoConfirmar();
+        excluirOverlay.classList.add('is-open');
+        excluirSenha.focus();
       }
 
-      if (btnFecharModalExcluir) btnFecharModalExcluir.addEventListener('click', fecharModalExclusao);
-      if (btnCancelarModalExcluir) btnCancelarModalExcluir.addEventListener('click', fecharModalExclusao);
-
-      if (btnConfirmarExcluirPerfil) {
-        btnConfirmarExcluirPerfil.addEventListener('click', async function () {
-          btnConfirmarExcluirPerfil.disabled = true;
-          btnConfirmarExcluirPerfil.textContent = 'Excluindo perfil...';
-
-          try {
-            if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
-              try {
-                await supabaseClient.auth.signOut();
-              } catch (e) {
-                console.warn('Aviso logout ao excluir:', e);
-              }
-            }
-
-            clearAuthSession();
-            localStorage.clear();
-
-            showToast('Perfil Excluído', 'Seu perfil foi excluído com sucesso.', 'success');
-            fecharModalExclusao();
-
-            setTimeout(function () {
-              window.location.href = 'login.html';
-            }, 1000);
-          } catch (err) {
-            showToast('Erro', 'Não foi possível excluir o perfil: ' + (err.message || 'Erro desconhecido'), 'error');
-            btnConfirmarExcluirPerfil.disabled = false;
-            btnConfirmarExcluirPerfil.textContent = 'Sim, excluir meu perfil';
-          }
-        });
+      function fecharModalExcluirConta() {
+        if (excluindo) return;
+        excluirOverlay.classList.remove('is-open');
+        excluirForm.reset();
+        mostrarErroExclusao('');
+        atualizarBotaoConfirmar();
       }
+
+      excluirBtn.addEventListener('click', abrirModalExcluirConta);
+      document.getElementById('excluirContaClose').addEventListener('click', fecharModalExcluirConta);
+      document.getElementById('excluirContaCancelar').addEventListener('click', fecharModalExcluirConta);
+      excluirOverlay.addEventListener('click', function (e) {
+        if (e.target === excluirOverlay) fecharModalExcluirConta();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && excluirOverlay.classList.contains('is-open')) fecharModalExcluirConta();
+      });
+      excluirSenha.addEventListener('input', atualizarBotaoConfirmar);
+
+      excluirForm.addEventListener('submit', async function (event) {
+        event.preventDefault();
+        if (excluindo || !excluirSenha.value || !emailAtual) return;
+
+        excluindo = true;
+        atualizarBotaoConfirmar();
+        excluirConfirmar.textContent = 'Excluindo...';
+        mostrarErroExclusao('');
+
+        // 1) Prova que é a própria pessoa: refaz o login com a senha digitada
+        var login = await supabaseClient.auth.signInWithPassword({ email: emailAtual, password: excluirSenha.value });
+        if (login.error) {
+          excluindo = false;
+          excluirConfirmar.textContent = 'Excluir minha conta';
+          atualizarBotaoConfirmar();
+          mostrarErroExclusao('Senha incorreta. Confira e tente de novo.');
+          excluirSenha.focus();
+          return;
+        }
+
+        // 2) Exclui (o banco confere de novo se ela não é dono principal de algum espaço)
+        var resultado = await supabaseClient.rpc('excluir_conta');
+        if (resultado.error) {
+          excluindo = false;
+          excluirConfirmar.textContent = 'Excluir minha conta';
+          atualizarBotaoConfirmar();
+          mostrarErroExclusao(resultado.error.message);
+          return;
+        }
+
+        // 3) Conta apagada: encerra a sessão local e volta para a página inicial
+        try { await supabaseClient.auth.signOut(); } catch (e) {}
+        if (typeof clearAuthSession === 'function') clearAuthSession();
+        localStorage.clear();
+        excluirOverlay.classList.remove('is-open');
+        window.location.href = 'index.html';
+      });
     });
   </script>
 

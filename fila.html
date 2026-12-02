@@ -189,7 +189,7 @@
                       <circle cx="12" cy="7" r="4" />
                       <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                     </svg>
-                    <span id="trackingUserName">Mariana Santos</span>
+                    <span id="trackingUserName">Carregando...</span>
                   </span>
                 </h2>
                 <p class="user-tracking-widget__subtitle">
@@ -242,9 +242,9 @@
                       </svg>
                       Impressora: <strong id="trackingPrinterHighlight">Bambu-X1</strong>
                     </span>
-                    <span style="display:inline-flex; align-items:center; gap:4px; font-size:0.75rem;">
+                    <span id="trackingMaterialMeta" style="display:inline-flex; align-items:center; gap:4px; font-size:0.75rem;">
                       <span class="job-material-chip" style="width:28px; height:22px; font-size:0.6875rem;">PLA</span>
-                      Branco · 38g
+                      —
                     </span>
                   </div>
                 </div>
@@ -388,7 +388,7 @@
                     Impressora: <strong>Bambu-X1</strong>
                   </span>
                 </div>
-                <div class="job-row__subtitle">Você (Mariana S.) · 38g · 0.2mm</div>
+                <div class="job-row__subtitle js-user-job-subtitle">Você · 38g · 0.2mm</div>
               </div>
               <span class="job-row__color">Branco</span>
               <div class="job-progress">
@@ -686,7 +686,7 @@
                     Impressora: <strong>Ender 3</strong>
                   </span>
                 </div>
-                <div class="job-row__subtitle">Você (Mariana S.) · 8g · 0.2mm</div>
+                <div class="job-row__subtitle js-user-job-subtitle">Você · 8g · 0.2mm</div>
               </div>
               <span class="job-row__color">Cinza</span>
               <div class="job-progress">
@@ -761,8 +761,8 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="jobMaker">Maker / Solicitante</label>
-              <input class="form-input" type="text" id="jobMaker" placeholder="Ex: Mariana Santos"
-                value="Mariana Santos">
+              <input class="form-input" type="text" id="jobMaker" placeholder="Seu nome"
+                value="">
             </div>
           </div>
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-3);">
@@ -875,12 +875,207 @@
       var btnVerFilaGeral = document.getElementById('btnVerFilaGeral');
       var btnVerMinhasImpressoes = document.getElementById('btnVerMinhasImpressoes');
 
-      // Atualiza nome do usuário logado no badge de tracking
-      var storedUser = (typeof getStoredUser === 'function') ? getStoredUser() : null;
-      if (storedUser && storedUser.nome) {
+      // Atualiza nome e dados reais do usuário logado no tracking e na fila
+      async function carregarDadosReaisFila() {
+        var storedUser = (typeof getStoredUser === 'function') ? getStoredUser() : null;
+        var currentUser = storedUser;
+
+        if (typeof supabaseClient !== 'undefined' && supabaseClient && supabaseClient.auth) {
+          try {
+            var authRes = await supabaseClient.auth.getUser();
+            if (authRes && authRes.data && authRes.data.user) {
+              if (typeof carregarPerfilUsuarioReal === 'function') {
+                currentUser = await carregarPerfilUsuarioReal(authRes.data.user);
+              }
+            }
+          } catch (e) {}
+        }
+
+        var userName = currentUser ? (currentUser.nome || currentUser.username || (currentUser.email ? currentUser.email.split('@')[0] : 'Usuário')) : 'Usuário';
         var trackingUserName = document.getElementById('trackingUserName');
-        if (trackingUserName) trackingUserName.textContent = storedUser.nome;
+        if (trackingUserName) trackingUserName.textContent = userName;
+
+        var makerInput = document.getElementById('jobMaker');
+        if (makerInput && !makerInput.value) makerInput.value = userName;
+
+        document.querySelectorAll('.js-user-job-subtitle').forEach(function (el) {
+          var resto = el.textContent.replace(/^Você(\s*\([^)]*\))?\s*·\s*/i, '');
+          el.textContent = 'Você (' + userName + ') · ' + resto;
+        });
+
+        if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
+
+        try {
+          var espRes = await supabaseClient.rpc('meus_espacos');
+          if (espRes.error || !Array.isArray(espRes.data) || espRes.data.length === 0) return;
+
+          var espacoParam = new URLSearchParams(window.location.search).get('espaco_id');
+          var espacoAlvo = (espacoParam && espRes.data.find(function (e) { return String(e.id) === String(espacoParam); })) || espRes.data[0];
+
+          var [impRes, jobsRes] = await Promise.all([
+            supabaseClient.rpc('listar_impressoras', { p_espaco_id: espacoAlvo.id }),
+            supabaseClient.rpc('listar_impressoes', { p_espaco_id: espacoAlvo.id })
+          ]);
+
+          if (impRes.error || jobsRes.error) return;
+
+          var impressoras = Array.isArray(impRes.data) ? impRes.data : [];
+          var jobs = (Array.isArray(jobsRes.data) ? jobsRes.data : []).filter(function (j) { return !j.arquivado_em; });
+
+          // Se o espaço existe no banco, substitui os grupos de demonstração pelos reais
+          var firstGroup = document.querySelector('.printer-group');
+          if (!firstGroup) return;
+          var parentContainer = firstGroup.parentNode;
+          document.querySelectorAll('.printer-group').forEach(function (g) { g.remove(); });
+
+          function escHtml(t) {
+            var d = document.createElement('div');
+            d.textContent = t == null ? '' : String(t);
+            return d.innerHTML;
+          }
+
+          function fmtTempoJob(j) {
+            if (j.status === 'concluido') return 'Finalizado';
+            var seg = Number(j.tempo_seg) || 0;
+            if (seg > 0) {
+              var h = Math.floor(seg / 3600), m = Math.floor((seg % 3600) / 60);
+              return (h ? h + 'h ' : '') + (m || !h ? m + 'm' : '');
+            }
+            if (j.tempo_min) {
+              var hm = Math.floor(j.tempo_min / 60), mm = j.tempo_min % 60;
+              return (hm ? hm + 'h ' : '') + (mm || !hm ? mm + 'm' : '');
+            }
+            return '—';
+          }
+
+          function badgeStatusHtml(status) {
+            if (status === 'imprimindo') return '<span class="badge badge-printing"><span class="status-dot status-dot--printing" style="width:6px; height:6px;"></span> Imprimindo</span>';
+            if (status === 'pausado') return '<span class="badge badge-paused"><span class="status-dot status-dot--paused" style="width:6px; height:6px;"></span> Pausado</span>';
+            if (status === 'erro') return '<span class="badge badge-danger"><span class="status-dot status-dot--error" style="width:6px; height:6px;"></span> Erro</span>';
+            if (status === 'concluido') return '<span class="badge badge-completed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><polyline points="20 6 9 17 4 12" /></svg> Concluído</span>';
+            return '<span class="badge badge-queued">Na fila</span>';
+          }
+
+          function criarJobRowHtml(j, idx, impNome) {
+            var ehMeu = j.meu === true || (j.usuario_id && currentUser && j.usuario_id === currentUser.id) || (j.autor && j.autor.toLowerCase() === userName.toLowerCase());
+            var fil0 = (Array.isArray(j.filamentos) && j.filamentos.length > 0) ? j.filamentos[0] : null;
+            var material = j.material || (fil0 && fil0.tipo) || 'PLA';
+            var cor = j.cor || (fil0 && fil0.nome) || '—';
+            var peso = j.peso_g ? (Math.round(Number(j.peso_g) * 100) / 100) + 'g' : '';
+            var pct = j.status === 'concluido' ? 100 : (Number(j.progresso) || 0);
+            var fillClass = j.status === 'imprimindo' ? ' progress-bar__fill--printing' : j.status === 'pausado' ? ' progress-bar__fill--paused' : j.status === 'concluido' ? ' progress-bar__fill--completed' : '';
+            var fillStyle = j.status === 'erro' ? 'width:' + pct + '%; background:linear-gradient(90deg, var(--color-danger), #ff8a94);' : 'width:' + pct + '%;';
+            var autorTexto = ehMeu ? ('Você (' + userName + ')') : (j.autor || 'Membro');
+            var subTexto = [autorTexto, peso, j.camada_mm ? (j.camada_mm + 'mm') : null].filter(Boolean).join(' · ');
+
+            return '<div class="job-row' + (ehMeu ? ' job-row--user-highlight' : '') + '" data-status="' + escHtml(j.status || 'na-fila') + '" data-title="' + escHtml((j.titulo || '').toLowerCase()) + '" data-is-user="' + (ehMeu ? 'true' : 'false') + '" data-printer-name="' + escHtml(impNome) + '">' +
+              '<span class="job-row__handle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="18" r="1"/></svg></span>' +
+              '<span class="job-row__index">' + String(idx + 1).padStart(2, '0') + '</span>' +
+              '<span class="job-material-chip">' + escHtml(material) + '</span>' +
+              '<div class="job-row__info">' +
+                '<div style="display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap;">' +
+                  '<span class="job-row__title">' + escHtml(j.titulo || 'Impressão') + '</span>' +
+                  (ehMeu ? '<span class="badge badge-user-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/></svg>Sua Impressão</span>' : '') +
+                  '<span class="job-printer-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="9" width="16" height="7" rx="1.5"/><path d="M7 9V6a2 2 0 012-2h6a2 2 0 012 2v3"/></svg>Impressora: <strong>' + escHtml(impNome) + '</strong></span>' +
+                '</div>' +
+                '<div class="job-row__subtitle">' + escHtml(subTexto) + '</div>' +
+              '</div>' +
+              '<span class="job-row__color">' + escHtml(cor) + '</span>' +
+              '<div class="job-progress"><div class="job-progress__row"><div class="progress-bar"><div class="progress-bar__fill' + fillClass + '" style="' + fillStyle + '"></div></div><span class="job-progress__pct">' + pct + '%</span></div></div>' +
+              '<span class="job-row__time">' + escHtml(fmtTempoJob(j)) + '</span>' +
+              '<div style="display:flex; align-items:center; gap: var(--space-3);">' + badgeStatusHtml(j.status) + '<div class="job-row__actions"></div></div>' +
+            '</div>';
+          }
+
+          var anchor = emptyState;
+          var grupos = impressoras.map(function (imp) {
+            var impJobs = jobs.filter(function (j) { return j.impressora_id === imp.id; });
+            return { nome: imp.nome, slug: String(imp.id), jobs: impJobs };
+          });
+          var semImpressora = jobs.filter(function (j) { return !j.impressora_id; });
+          if (semImpressora.length > 0 || grupos.length === 0) {
+            grupos.push({ nome: 'Fila Geral', slug: 'fila-geral', jobs: semImpressora });
+          }
+
+          grupos.forEach(function (g) {
+            var div = document.createElement('div');
+            div.className = 'printer-group';
+            div.setAttribute('data-printer', g.slug);
+            var hasPrinting = g.jobs.some(function (j) { return j.status === 'imprimindo'; });
+            var hasPaused = g.jobs.some(function (j) { return j.status === 'pausado'; });
+            var hasError = g.jobs.some(function (j) { return j.status === 'erro'; });
+            var dotClass = hasPrinting ? 'status-dot--printing' : hasError ? 'status-dot--error' : hasPaused ? 'status-dot--paused' : 'status-dot--idle';
+            var metaTxt = g.jobs.length === 0 ? '0 na fila · livre para impressão' : (g.jobs.length + ' na fila' + (hasPrinting ? ' · ocupada (imprimindo)' : ''));
+
+            div.innerHTML =
+              '<div class="printer-group__header">' +
+                '<span class="status-dot ' + dotClass + '"></span>' +
+                '<span class="printer-group__name">' + escHtml(g.nome) + '</span>' +
+                '<span class="printer-group__meta">' + escHtml(metaTxt) + '</span>' +
+              '</div>' +
+              (g.jobs.length > 0
+                ? '<div class="printer-group__rows">' + g.jobs.map(function (j, idx) { return criarJobRowHtml(j, idx, g.nome); }).join('') + '</div>'
+                : '<div class="printer-group__empty">Fila vazia · Pronta para receber novos trabalhos</div>');
+
+            parentContainer.insertBefore(div, anchor);
+          });
+
+          groups = document.querySelectorAll('.printer-group');
+
+          // Atualiza resumo e card de acompanhamento rápido com o trabalho real do usuário logado
+          var meusJobs = jobs.filter(function (j) {
+            return j.meu === true || (j.usuario_id && currentUser && j.usuario_id === currentUser.id) || (j.autor && j.autor.toLowerCase() === userName.toLowerCase());
+          });
+          var meuAtivo = meusJobs.find(function (j) { return j.status === 'imprimindo'; }) || meusJobs[0] || null;
+          var summaryEl = document.getElementById('queueSummary');
+          if (summaryEl) {
+            summaryEl.textContent = jobs.length + ' trabalho(s) na fila · ' + impressoras.length + ' impressora(s) monitoradas em tempo real';
+          }
+          var badgeTotal = document.getElementById('badgeTotalJobs');
+          if (badgeTotal) badgeTotal.textContent = jobs.length;
+          var badgeMy = document.getElementById('badgeMyJobs');
+          if (badgeMy) badgeMy.textContent = meusJobs.length;
+
+          var trackingTitle = document.getElementById('trackingModelTitle');
+          var trackingPrinter = document.getElementById('trackingPrinterHighlight');
+          var trackingMaterial = document.getElementById('trackingMaterialMeta');
+          var trackingPctText = document.getElementById('trackingPercentText');
+          var trackingBar = document.getElementById('trackingProgressBar');
+          var trackingTime = document.getElementById('trackingTimeRemaining');
+          var trackingBadge = document.getElementById('trackingStatusBadge');
+
+          if (meuAtivo) {
+            var impDoAtivo = impressoras.find(function (i) { return i.id === meuAtivo.impressora_id; });
+            var pctAtivo = meuAtivo.status === 'concluido' ? 100 : (Number(meuAtivo.progresso) || 0);
+            var filAtivo = (Array.isArray(meuAtivo.filamentos) && meuAtivo.filamentos.length > 0) ? meuAtivo.filamentos[0] : null;
+            var matAtivo = meuAtivo.material || (filAtivo && filAtivo.tipo) || 'PLA';
+            var corAtivo = meuAtivo.cor || (filAtivo && filAtivo.nome) || '';
+            var pesoAtivo = meuAtivo.peso_g ? (Math.round(Number(meuAtivo.peso_g) * 100) / 100) + 'g' : '';
+            if (trackingTitle) trackingTitle.textContent = meuAtivo.titulo || 'Impressão';
+            if (trackingPrinter) trackingPrinter.textContent = impDoAtivo ? impDoAtivo.nome : 'Fila Geral';
+            if (trackingMaterial) {
+              trackingMaterial.innerHTML = '<span class="job-material-chip" style="width:28px; height:22px; font-size:0.6875rem;">' + escHtml(matAtivo) + '</span> ' + escHtml([corAtivo, pesoAtivo].filter(Boolean).join(' · ') || '—');
+            }
+            if (trackingPctText) trackingPctText.textContent = pctAtivo + '%';
+            if (trackingBar) trackingBar.style.width = pctAtivo + '%';
+            if (trackingTime) trackingTime.textContent = fmtTempoJob(meuAtivo);
+            if (trackingBadge) trackingBadge.outerHTML = badgeStatusHtml(meuAtivo.status).replace('class="badge ', 'id="trackingStatusBadge" class="badge ');
+          } else {
+            if (trackingTitle) trackingTitle.textContent = 'Nenhuma impressão ativa';
+            if (trackingPrinter) trackingPrinter.textContent = '—';
+            if (trackingMaterial) trackingMaterial.innerHTML = '—';
+            if (trackingPctText) trackingPctText.textContent = '0%';
+            if (trackingBar) trackingBar.style.width = '0%';
+            if (trackingTime) trackingTime.textContent = '—';
+            if (trackingBadge) trackingBadge.outerHTML = '<span class="badge badge-queued" id="trackingStatusBadge">Livre</span>';
+          }
+
+          applyFilters();
+        } catch (err) {
+          console.warn('Erro ao carregar fila real do Supabase:', err);
+        }
       }
+      carregarDadosReaisFila();
 
       function applyFilters() {
         var term = ((searchInput ? searchInput.value : '') || (globalSearchInput ? globalSearchInput.value : '')).trim().toLowerCase();
